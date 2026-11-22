@@ -86,11 +86,13 @@ def _has(module):
 
 
 def llm_status():
-    from spark.llm import DEFAULT_GEMINI_MODEL, DEFAULT_MODEL
+    from spark.llm import DEFAULT_GEMINI_MODEL, DEFAULT_MODEL, DEFAULT_OPEN_MODEL
     env = read_env()
-    sdk = {"gemini": ("google.genai", "google-genai"), "claude": ("anthropic", "anthropic")}
+    sdk = {"gemini": ("google.genai", "google-genai"), "claude": ("anthropic", "anthropic"),
+           "aperto": ("json", "")}
     models = {"gemini": env.get("GEMINI_MODEL") or DEFAULT_GEMINI_MODEL,
-              "claude": env.get("SPARK_LLM_MODEL") or DEFAULT_MODEL}
+              "claude": env.get("SPARK_LLM_MODEL") or DEFAULT_MODEL,
+              "aperto": env.get("OPEN_LLM_MODEL") or DEFAULT_OPEN_MODEL}
     cache = OUT / "reale" / "risposte_llm_cache.json"
     try:
         cached = len(json.loads(cache.read_text(encoding="utf-8"))) if cache.exists() else 0

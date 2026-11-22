@@ -2,7 +2,10 @@
 
 The file is excluded from git: keys stay on this computer. Format, one per line:
 
-    LLM_PROVIDER=gemini                  # gemini or claude
+    LLM_PROVIDER=gemini                  # gemini, claude or aperto
+    OPEN_LLM_URL=https://api.groq.com/openai/v1   # aperto: any OpenAI-compatible server
+    OPEN_LLM_MODEL=openai/gpt-oss-120b
+    OPEN_LLM_API_KEY=gsk_...             # not needed for a server inside the bank
     GEMINI_API_KEY=AIza...
     ANTHROPIC_API_KEY=sk-ant-...
     GEMINI_MODEL=gemini-3.5-flash-lite   # optional
@@ -16,6 +19,8 @@ KEY = "ANTHROPIC_API_KEY"
 PROVIDERS = {
     "gemini": {"key": "GEMINI_API_KEY", "prefix": "AIza", "name": "Google Gemini"},
     "claude": {"key": "ANTHROPIC_API_KEY", "prefix": "sk-ant-", "name": "Anthropic Claude"},
+    # open-weight model behind an OpenAI-compatible API: Groq, OpenRouter, vLLM, Ollama...
+    "aperto": {"key": "OPEN_LLM_API_KEY", "prefix": "", "name": "Modello aperto (Groq...)"},
 }
 
 

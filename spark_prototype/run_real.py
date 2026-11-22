@@ -472,7 +472,7 @@ def main():
     ap.add_argument("--labels", help="default: input/etichette_compilate.xlsx se esiste")
     ap.add_argument("--osm", action="store_true",
                     help="cerca i negozi sconosciuti nei dati di OpenStreetMap (città in OSM_CITIES)")
-    ap.add_argument("--llm", choices=["risposte", "gemini", "claude", "auto"], default="risposte",
+    ap.add_argument("--llm", choices=["risposte", "gemini", "claude", "aperto", "auto"], default="risposte",
                     help="auto = il provider scelto nel .env (LLM_PROVIDER) o quello con la chiave")
     args = ap.parse_args()
     if not args.csv:

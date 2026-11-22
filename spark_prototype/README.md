@@ -101,7 +101,7 @@ al loro posto ci sono altri livelli:
 
 | # | Livello | Esempio | Costo |
 |---|---|---|---|
-| 1 | Correzione utente | per te Sisal è «Svago», non «Scommesse» | zero |
+| 1 | Correzione utente | per te un negozio va in «Svago» e non in «Ristoranti e bar» | zero |
 | 2 | Dizionario catene | DM DROGERIE → Benessere personale › Drogheria e cosmesi | zero |
 | 3 | Parole chiave | un nome con TABACCHERIA, TABACCHI o ESTANCO è per forza una tabaccheria; lo stesso per FARMACIA, PIZZERIA, GELATERIA, PANIFICIO, GYM, BARBERSHOP... in italiano, tedesco e spagnolo | zero |
 | 3b | Nome simile | «Rossi Mario» è lo stesso negozio di «ROSSI MARIO TABACCHI» | zero |
@@ -125,17 +125,17 @@ etichettati a mano), senza LLM:
 
 | Livelli attivi | Categorizzati da soli | Di questi, giusti | Giusti sul totale | Correzioni in 14 mesi |
 |---|---|---|---|---|
-| Dizionario catene e regole | 49% | 92% | 45% | 25 |
-| + parole chiave | 66% | 94% | 62% | 12 |
-| + nome simile | 84% | 95% | 80% | 10 |
-| + OpenStreetMap | 85% | 95% | 81% | 9 |
+| Dizionario catene e regole | 49% | 100% | 49% | 24 |
+| + parole chiave | 66% | 100% | 66% | 11 |
+| + nome simile | 84% | 100% | 84% | 9 |
+| + OpenStreetMap | 85% | 100% | 85% | 8 |
 
 Con il codice MCC (simulato sui negozi rimasti, con il codice che avrebbero con buona
-probabilità) si arriva a **93% giusti sul totale e 5 correzioni**: vedi sotto.
+probabilità) si arriva a **97% giusti sul totale e 4 correzioni**: vedi sotto.
 
-Tutti questi livelli sono gratuiti. Parole chiave e nome simile hanno azzeccato tutti i
-pagamenti che hanno deciso (75 su 75 e 76 su 76); gli errori rimasti sono di gusto personale
-(Sisal: «Scommesse» o «Svago»?).
+Tutti questi livelli sono gratuiti, e nessuno ha sbagliato: ogni pagamento categorizzato in
+automatico corrisponde all'etichetta. Quello che manca al 100% è «da verificare»: negozi con
+nomi che non dicono niente.
 
 Limite da dire chiaramente: le parole chiave sono state scritte dopo aver visto questo
 estratto. Sono parole generiche (TABACCHERIA, PIZZERIA, FARMACIA...), ma il 100% è di sicuro
@@ -183,7 +183,7 @@ L'export di Revolut non contiene l'MCC, ma altri export sì. Se il CSV ha una co
 Senza la colonna non cambia niente: il livello viene saltato.
 
 Prova con MCC plausibili assegnati ai negozi rimasti da verificare: i giusti sul totale passano
-dall'80% al 93%, le correzioni da 10 a 5. Il livello MCC ha azzeccato 55 pagamenti su 61; gli
+dall'84% al 97%, le correzioni da 9 a 4. Il livello MCC ha azzeccato 55 pagamenti su 61; gli
 errori sono un bar registrato come 5813 che per l'utente era «Svago», e una tabaccheria estera
 che l'utente aveva messo in «Altro». È una stima: con gli MCC veri va rimisurato.
 
@@ -215,7 +215,7 @@ Attiva «Cerca i negozi sconosciuti su OpenStreetMap» nella dashboard, o da ter
 - I server gratuiti a volte sono occupati: una città che va in timeout (succede con Milano)
   viene saltata con un avviso. Riprova più tardi.
 
-## Negozi sconosciuti: LLM (Gemini o Claude, facoltativo)
+## Negozi sconosciuti: LLM (Gemini, Claude o modello aperto, facoltativo)
 
 1. Crea una chiave: Gemini su https://aistudio.google.com/apikey, oppure Anthropic.
 2. Nella dashboard scegli il provider, incolla la chiave e premi «Salva chiave».
@@ -236,6 +236,33 @@ Come funziona:
 |---|---|---|
 | Google Gemini | `gemini-3.5-flash-lite` (economico, ragionamento basso) | `GEMINI_MODEL` |
 | Anthropic Claude | `claude-opus-5-5` | `SPARK_LLM_MODEL` |
+| Modello aperto | `openai/gpt-oss-120b` su Groq | `OPEN_LLM_MODEL`, `OPEN_LLM_URL` |
+
+### Modello aperto (Groq oggi, server della banca domani)
+
+Il provider «Modello aperto» parla l'API compatibile OpenAI: la stessa di Groq, OpenRouter,
+vLLM, Ollama, llama.cpp. Per provarlo gratis:
+
+1. crea una chiave su https://console.groq.com/keys (inizia con `gsk_`);
+2. dashboard › «Modello aperto» › incolla la chiave › «Salva chiave»;
+3. attiva l'LLM e premi Analizza (da terminale: `python run_real.py --llm aperto`).
+
+Default: `openai/gpt-oss-120b` su Groq. In banca basta cambiare `OPEN_LLM_URL` con l'indirizzo
+del server interno (senza chiave). Se il piano gratuito risponde «troppe richieste» (429), lo
+script aspetta il tempo indicato dal server e riprova.
+
+Misura sui 41 negozi etichettati:
+
+| | Negozi giusti | Sbagliati | NON SO | Pagamenti giusti |
+|---|---|---|---|---|
+| Modello piccolo in locale (qwen3:8b, Mac M4) | 28 | 10 | 3 | 58% |
+| gpt-oss-120b su Groq, da solo | 29 | 5 | 7 | 65% |
+| Livelli gratuiti dello script | | | | 84% |
+
+Nella cascata il modello vede solo i 45 negozi rimasti: risponde per 9 (tutti plausibili,
+5 su 5 giusti tra quelli etichettati) e dice «NON SO» agli altri. Giusti sul totale: da 84% a
+85%. Non sbaglia, ma aggiunge poco: i negozi rimasti hanno nomi che nessun modello può capire
+senza altre informazioni (MCC, importi tipici, orari, ricerca sul web).
 
 Attenzione: nel piano gratuito di Gemini, Google può usare i dati inviati per migliorare i suoi
 prodotti. Con la fatturazione attiva no.
@@ -284,7 +311,7 @@ python run.py --llm gemini         # LLM vero: molte richieste, usalo solo se se
 python run_real.py                 # usa il CSV in input/ e, se c'è, input/etichette_compilate.xlsx
 python run_real.py altro.csv       # un CSV in un altro posto
 python run_real.py --osm           # + OpenStreetMap
-python run_real.py --llm gemini    # + LLM (gemini | claude | auto)
+python run_real.py --llm gemini    # + LLM (gemini | claude | aperto | auto)
 python run_real.py --labels file.xlsx
 ```
 
@@ -299,7 +326,10 @@ con categoria, sottocategoria e livello), `etichette.xlsx` (da compilare).
 
 | Variabile | A cosa serve | Default |
 |---|---|---|
-| `LLM_PROVIDER` | `gemini` o `claude` | quello con la chiave |
+| `LLM_PROVIDER` | `gemini`, `claude` o `aperto` | quello con la chiave |
+| `OPEN_LLM_URL` | server compatibile OpenAI del modello aperto | `https://api.groq.com/openai/v1` |
+| `OPEN_LLM_MODEL` | modello aperto | `openai/gpt-oss-120b` |
+| `OPEN_LLM_API_KEY` | chiave del servizio (Groq...), non serve per un server interno | |
 | `GEMINI_API_KEY` | chiave Google Gemini | |
 | `ANTHROPIC_API_KEY` | chiave Anthropic | |
 | `GEMINI_MODEL` | modello Gemini | `gemini-3.5-flash-lite` |

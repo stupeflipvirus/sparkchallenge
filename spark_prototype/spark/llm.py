@@ -68,7 +68,7 @@ class _RealLLM:
     def __init__(self, model=None, labels=None, unknown="Altro", context=None):
         from .env import load_env
         load_env()
-        if not os.environ.get(self.key_name):
+        if self.key_name and not os.environ.get(self.key_name):
             raise LLMError(f"Manca la chiave API: mettila in spark_prototype/.env "
                            f"({self.key_name}=...) o dalla dashboard.")
         self.labels = list(labels or CATEGORIES)
@@ -97,7 +97,8 @@ class _RealLLM:
             "[, MCC code]) return one category from the allowed list. Use what the name tells "
             "you and general knowledge of chains and brands. If the name is only a person's name "
             f"or an opaque code and you cannot tell what kind of shop it is, answer '{NO_IDEA}': "
-            "a wrong guess is worse than no answer. Return one entry per input line."
+            "a wrong guess is worse than no answer. Return one entry per input line.\n\n"
+            "Allowed categories (copy one exactly):\n" + "\n".join(self.labels + [NO_IDEA])
         )
 
     def _call(self, system, lines):
@@ -215,8 +216,100 @@ class ClaudeLLM(_RealLLM):
         return next((b.text for b in msg.content if b.type == "text"), None)
 
 
+DEFAULT_OPEN_URL = "https://api.groq.com/openai/v1"
+DEFAULT_OPEN_MODEL = "openai/gpt-oss-120b"
+
+
+class OpenModelLLM(_RealLLM):
+    """Open-weight model behind any OpenAI-compatible chat API.
+
+    Same code for a hosted service (Groq, OpenRouter...: OPEN_LLM_URL + OPEN_LLM_API_KEY)
+    and for a server inside the bank or on a laptop (vLLM, Ollama, llama.cpp: just the URL,
+    no key). Answers are bound by the same JSON schema as the other providers.
+    """
+    provider, key_name = "aperto", None
+
+    def __init__(self, model=None, **kw):
+        from .env import load_env
+        load_env()
+        self.url = os.environ.get("OPEN_LLM_URL", DEFAULT_OPEN_URL).rstrip("/")
+        self.key = os.environ.get("OPEN_LLM_API_KEY", "")
+        if "groq.com" in self.url and not self.key:
+            raise LLMError("Manca la chiave Groq: incollala nella dashboard o scrivi "
+                           "OPEN_LLM_API_KEY=gsk_... nel file .env.")
+        super().__init__(model, **kw)
+        self.model = model or os.environ.get("OPEN_LLM_MODEL", DEFAULT_OPEN_MODEL)
+        self.reasoning = os.environ.get("OPEN_LLM_REASONING", "")   # e.g. low | none
+        self.json_mode = "json_schema"
+
+    def _post(self, body):
+        import urllib.error
+        import urllib.request
+        headers = {"Content-Type": "application/json", "User-Agent": "SparkMoneyPrototype/1.0"}
+        if self.key:
+            headers["Authorization"] = f"Bearer {self.key}"
+        req = urllib.request.Request(f"{self.url}/chat/completions", headers=headers,
+                                     data=json.dumps(body).encode())
+        try:
+            import certifi, ssl
+            ctx = ssl.create_default_context(cafile=certifi.where())
+        except ImportError:
+            ctx = None
+        try:
+            with urllib.request.urlopen(req, timeout=600, context=ctx) as r:
+                return json.loads(r.read()), None
+        except urllib.error.HTTPError as e:
+            return None, (e.code, e.read().decode("utf-8", "replace")[:300],
+                          e.headers.get("retry-after"))
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            raise LLMError(f"Server del modello non raggiungibile su {self.url} "
+                           f"({getattr(e, 'reason', e)}).")
+
+    def _call(self, system, lines):
+        body = {"model": self.model, "temperature": 0,
+                "messages": [{"role": "system", "content": system},
+                             {"role": "user", "content": lines}]}
+        if self.reasoning:
+            body["reasoning_effort"] = self.reasoning
+        if self.json_mode == "json_schema":
+            body["response_format"] = {"type": "json_schema", "json_schema": {
+                "name": "shop_categories", "schema": self._schema(strict_objects=False)}}
+        else:
+            body["response_format"] = {"type": "json_object"}
+        import time
+        data, err = self._post(body)
+        for _ in range(4):                  # free tiers: wait as long as the server asks
+            if not (err and err[0] == 429):
+                break
+            try:
+                wait = min(90.0, float(err[2] or 20))
+            except ValueError:
+                wait = 20.0
+            print(f"  limite del piano gratuito: aspetto {wait:.0f} s e riprovo...", flush=True)
+            time.sleep(wait + 1)
+            data, err = self._post(body)
+        if err and err[0] == 400 and self.json_mode == "json_schema" and "response_format" in err[1]:
+            self.json_mode = "json_object"  # model without schema support: plain JSON mode
+            return self._call(system, lines)
+        if err:
+            code, detail = err[0], err[1]
+            if code in (401, 403):
+                raise LLMError("La chiave del servizio non è valida. Controlla OPEN_LLM_API_KEY.")
+            if code == 404:
+                raise LLMError(f"Modello '{self.model}' non trovato su {self.url}. "
+                               "Controlla OPEN_LLM_MODEL.")
+            if code == 429:
+                raise LLMError("Limite del piano gratuito raggiunto (429). Riprova tra un po'.")
+            raise LLMError(f"Errore del server del modello ({code}): {detail}")
+        choice = (data.get("choices") or [{}])[0]
+        if choice.get("finish_reason") not in (None, "stop"):
+            return None                     # cut off: leave the batch unknown
+        return (choice.get("message") or {}).get("content")
+
+
 def make_llm(provider=None, **kw):
     """The real model chosen in .env (LLM_PROVIDER) or by which key is present."""
     from .env import load_env, provider as chosen
     load_env()
-    return {"gemini": GeminiLLM, "claude": ClaudeLLM}[provider or chosen()](**kw)
+    return {"gemini": GeminiLLM, "claude": ClaudeLLM,
+            "aperto": OpenModelLLM}[provider or chosen()](**kw)

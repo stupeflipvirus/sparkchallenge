@@ -251,7 +251,7 @@ img.chart { max-width: 100%; border-radius: 10px; border: 1px solid var(--line);
           <label class="switch"><input type="checkbox" id="use-llm" disabled><span></span>
             Usa un LLM per i negozi che non riconosce</label>
           <div class="seg" id="prov">
-            <button data-p="gemini">Google Gemini</button><button data-p="claude">Anthropic Claude</button>
+            <button data-p="gemini">Google Gemini</button><button data-p="claude">Anthropic Claude</button><button data-p="aperto">Modello aperto</button>
           </div>
         </div>
         <div class="run-info" id="llm-status" style="margin-top:8px"></div>
@@ -378,7 +378,8 @@ function render(st) {
   if (ready && $("#use-osm").checked) $("#real-info").innerHTML += " Cerca anche su OpenStreetMap.";
   const prov = st.llm.provider, L = st.llm.providers[prov], use = $("#use-llm");
   $$("#prov button").forEach(b => b.classList.toggle("on", b.dataset.p === prov));
-  $("#api-key").placeholder = prov === "gemini" ? "Incolla la chiave Gemini (AIza...)" : "Incolla la chiave Anthropic (sk-ant-...)";
+  $("#api-key").placeholder = {gemini: "Incolla la chiave Gemini (AIza...)", claude: "Incolla la chiave Anthropic (sk-ant-...)",
+    aperto: "Incolla la chiave Groq (gsk_...)"}[prov];
   use.disabled = !(L.set && L.sdk);
   if (use.disabled) use.checked = false;
   $("#del-key").classList.toggle("hidden", !L.set);

@@ -204,7 +204,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--users", type=int, default=1000)
     ap.add_argument("--merchants", type=int, default=1500)
-    ap.add_argument("--llm", choices=["mock", "gemini", "claude"], default="mock")
+    ap.add_argument("--llm", choices=["mock", "gemini", "claude", "aperto"], default="mock")
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
 
