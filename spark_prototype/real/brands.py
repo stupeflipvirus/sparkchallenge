@@ -295,6 +295,64 @@ MCC = {
     "7211": ("Altro", "Servizi"),
     "7216": ("Altro", "Servizi"),
 }
+# Codes the table can't settle alone: the same code covers places of different kinds.
+# They go to the LLM together with the name ("DISCO PUB X" + 5813 is a club, "BAR X" + 5813
+# a bar); the table answer is used only if the LLM can't tell or there is no LLM.
+MCC_ASK_LLM = {"5813"}
+
+# What a code means, in words: sent to the LLM next to the number, so the model does not
+# need to know the MCC list by heart (a test showed it did not know 5993).
+MCC_DESC = {
+    "5411": "grocery stores, supermarkets", "5422": "meat and seafood markets",
+    "5441": "candy and confectionery stores", "5451": "dairy products stores",
+    "5462": "bakeries", "5499": "miscellaneous food stores, convenience stores",
+    "5921": "liquor stores", "5811": "caterers", "5812": "restaurants",
+    "5813": "bars, pubs, nightclubs (drinking places)", "5814": "fast food restaurants",
+    "5993": "cigar stores, tobacconists", "7995": "betting, lotteries, gambling",
+    "7800": "government lotteries", "7801": "online gambling", "7802": "horse racing betting",
+    "5912": "pharmacies", "5122": "drugs and pharmaceuticals", "5977": "cosmetic stores",
+    "7230": "barber and beauty shops", "7298": "health and beauty spas",
+    "7997": "clubs, gyms, sports clubs", "7941": "sports clubs and promoters",
+    "8043": "opticians", "4111": "local commuter transport", "4131": "bus lines",
+    "4112": "passenger railways", "4121": "taxis and limousines", "4511": "airlines",
+    "5541": "service stations", "5542": "automated fuel dispensers", "5983": "fuel dealers",
+    "7523": "parking lots and garages", "4784": "tolls and bridge fees", "7512": "car rental",
+    "5651": "family clothing stores", "5691": "men's and women's clothing stores",
+    "5699": "apparel and accessory shops", "5621": "women's ready-to-wear stores",
+    "5611": "men's clothing stores", "5661": "shoe stores", "5944": "jewelry stores",
+    "5732": "electronics stores", "5734": "computer software stores",
+    "5045": "computers and peripherals", "4812": "telephone equipment",
+    "5251": "hardware stores", "5200": "home supply warehouse stores",
+    "5712": "furniture stores", "5719": "home furnishing specialty stores",
+    "5941": "sporting goods stores", "5942": "book stores", "5994": "news dealers",
+    "5943": "stationery stores", "5931": "used merchandise stores",
+    "5964": "direct marketing catalog merchants", "7832": "cinemas",
+    "7922": "theatrical producers, ticket agencies", "7991": "tourist attractions",
+    "7933": "bowling alleys", "7011": "hotels and lodging", "4722": "travel agencies",
+    "7994": "video game arcades", "5816": "digital goods: games",
+    "4814": "telecommunication services", "4899": "cable and streaming services",
+    "5815": "digital goods: media", "5817": "digital goods: applications",
+    "5818": "digital goods: large merchants", "4900": "utilities",
+    "8299": "schools and educational services", "7210": "laundry services",
+    "7211": "laundries", "7216": "dry cleaners",
+    # generic codes: not in the MCC table, still useful as a hint
+    "5999": "miscellaneous retail stores", "7299": "miscellaneous personal services",
+    "7999": "recreation services, not elsewhere classified", "5311": "department stores",
+    "5399": "general merchandise", "6012": "financial institutions",
+    "4829": "money transfer", "6051": "quasi-cash, crypto", "5331": "variety stores",
+    "5310": "discount stores", "8999": "professional services",
+}
+
+
+def mcc_text(code):
+    """'5993' -> '5993 (cigar stores, tobacconists)' for the LLM."""
+    if not code:
+        return ""
+    desc = MCC_DESC.get(code) or ("airline" if "3000" <= code <= "3299" else
+                                  "hotel or lodging" if "3501" <= code <= "3999" else "")
+    return f"{code} ({desc})" if desc else code
+
+
 for _code in range(3000, 3300):              # airline-specific codes
     MCC.setdefault(str(_code), ("Trasporti", "Voli"))
 for _code in range(3501, 4000):              # hotel-chain-specific codes

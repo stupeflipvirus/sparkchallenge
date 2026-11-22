@@ -42,15 +42,21 @@ def _number(s):
     return float(s or 0)
 
 
-def _date(s):
+def _when(s):
+    """-> (date, hour or None when the export has no time of day)."""
     s = s.strip()
     for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d", "%d/%m/%Y %H:%M:%S",
                 "%d/%m/%Y %H:%M", "%d/%m/%Y", "%d/%m/%y %H:%M", "%d/%m/%y", "%d.%m.%Y"):
         try:
-            return datetime.strptime(s, fmt).date()
+            dt = datetime.strptime(s, fmt)
         except ValueError:
             continue
+        return dt.date(), (dt.hour if "%H" in fmt else None)
     raise ValueError(f"Data non riconosciuta: {s!r}")
+
+
+def _date(s):
+    return _when(s)[0]
 
 
 def _kind(type_raw, amount):
@@ -90,7 +96,7 @@ def load_revolut(path):
         amount = _number(row[col["amount"]]) - (_number(row[col["fee"]]) if col["fee"] else 0)
         if amount == 0:
             continue                       # e.g. free plan fee
-        day = _date(row[col["started"]])
+        day, hour = _when(row[col["started"]])
         desc = row[col["description"]].strip()
         kind = _kind(row[col["type"]], amount)
         if kind == "card":
@@ -105,6 +111,7 @@ def load_revolut(path):
         mcc = mcc.zfill(4) if 1 <= len(mcc) <= 4 and kind == "card" else ""
         tx = Tx("io", day, kind, round(amount, 2), desc, counterparty=cp, mcc=mcc)
         tx.balance = _number(row[col["balance"]]) if col["balance"] and row[col["balance"]] else None
+        tx.hour = hour
         txs.append(tx)
     txs.sort(key=lambda t: t.day)
     return txs, skipped

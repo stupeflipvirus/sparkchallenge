@@ -182,10 +182,10 @@ def remove_input(slot):
         shutil.move(str(p), arch / f"{p.stem}_{stamp}{p.suffix}")
 
 
-def run_script(mode, users=None, llm=False, osm=False):
+def run_script(mode, users=None, llm=False, osm=False, profile=False):
     if mode == "real":
         cmd = ([sys.executable, "run_real.py"] + (["--osm"] if osm else [])
-               + (["--llm", "auto"] if llm else []))
+               + (["--llm", "auto"] if llm else []) + (["--profilo"] if llm and profile else []))
     elif mode == "sim":
         cmd = [sys.executable, "run.py"]
         if users:
@@ -340,7 +340,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, {"ok": True, "status": status()})
             if url.path == "/api/run":
                 res = run_script(q.get("mode"), q.get("users"), q.get("llm") == "1",
-                                 q.get("osm") == "1")
+                                 q.get("osm") == "1", q.get("profile") == "1")
                 res["status"] = status()
                 return self._send(200, res)
         except subprocess.TimeoutExpired:

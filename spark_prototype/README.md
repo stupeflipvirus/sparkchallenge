@@ -177,13 +177,20 @@ L'export di Revolut non contiene l'MCC, ma altri export sì. Se il CSV ha una co
   spiega, con categoria e sottocategoria (tabella `MCC` in `real/brands.py`);
 - i codici generici (5999 vendita varia, 7299 servizi vari, 7999 svago, 6012 servizi
   finanziari...) non decidono niente, ma vengono passati all'LLM come indizio;
+- i codici ambigui (5813: bar, pub **e** discoteche) vanno all'LLM insieme al nome; la tabella
+  decide solo se l'LLM risponde «NON SO» o se l'LLM non è attivo;
+- all'LLM arriva il codice con il suo significato («MCC 5993 (cigar stores, tobacconists)»),
+  perché un modello non conosce a memoria tutti i codici: in una prova non sapeva cos'è 5993;
+- la cache delle risposte LLM distingue «nome» da «nome + MCC»: un negozio chiesto senza
+  codice viene richiesto quando il codice diventa noto;
 - ogni negozio prende il suo MCC più frequente, e un nome abbreviato può ereditarlo dal nome
   completo (nome simile).
 
 Senza la colonna non cambia niente: il livello viene saltato.
 
 Prova con MCC plausibili assegnati ai negozi rimasti da verificare: i giusti sul totale passano
-dall'84% al 97%, le correzioni da 9 a 4. Il livello MCC ha azzeccato 55 pagamenti su 61; gli
+dall'84% al 97%, le correzioni da 9 a 4; con MCC e LLM (gpt-oss-120b su Groq) al **98,6%**,
+con tutti i pagamenti categorizzati. Il livello MCC da solo ha azzeccato 55 pagamenti su 61; gli
 errori sono un bar registrato come 5813 che per l'utente era «Svago», e una tabaccheria estera
 che l'utente aveva messo in «Altro». È una stima: con gli MCC veri va rimisurato.
 

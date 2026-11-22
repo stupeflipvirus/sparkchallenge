@@ -94,7 +94,9 @@ class _RealLLM:
     def _system(self):
         return (
             f"You categorize shops. {self.context} For each input line (index, shop name"
-            "[, MCC code]) return one category from the allowed list. Use what the name tells "
+            "[, MCC code][, how payments there usually look]) return one category from the "
+            "allowed list. Payment amounts and times of day, when given, are hints about the "
+            "kind of place, but the name comes first. Use what the name tells "
             "you and general knowledge of chains and brands. If the name is only a person's name "
             f"or an opaque code and you cannot tell what kind of shop it is, answer '{NO_IDEA}': "
             "a wrong guess is worse than no answer. Return one entry per input line.\n\n"
@@ -106,12 +108,15 @@ class _RealLLM:
         raise NotImplementedError
 
     def classify_batch(self, items):
-        """items: list of (merchant_name, mcc) -> list of labels (or self.unknown)."""
+        """items: list of (merchant_name, mcc[, profile]) -> list of labels (or self.unknown).
+        The optional profile is a short text on how people pay there ("20 payments, usually
+        12.90 EUR, 13-15h"): a hint for names that say nothing."""
         out = [self.unknown] * len(items)
         if not items:
             return out
-        lines = "\n".join(f"{i}\t{name}" + (f"\tMCC {mcc}" if mcc else "")
-                           for i, (name, mcc) in enumerate(items))
+        lines = "\n".join(f"{i}\t{it[0]}" + (f"\tMCC {it[1]}" if it[1] else "")
+                           + (f"\t{it[2]}" if len(it) > 2 and it[2] else "")
+                           for i, it in enumerate(items))
         text = self._call(self._system(), lines)
         if not text:
             return out

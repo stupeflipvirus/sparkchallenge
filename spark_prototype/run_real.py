@@ -18,7 +18,7 @@ from datetime import date
 from pathlib import Path
 
 from real.brands import (BRANDS, BUDGET_CATEGORIES, CATEGORIES, NO_SUB, TAXONOMY, find_category,
-                         keyword, parse_answer, MCC)
+                         keyword, parse_answer, MCC, MCC_ASK_LLM, mcc_text)
 from real.revolut import load_revolut
 from spark import insights
 from spark.llm import LLMError
@@ -62,6 +62,9 @@ class RealCascade:
         self.use_words = True               # switches for the "what each level adds" table
         self.use_twins = True
         self.use_mcc = True
+        self.user_keys = set()
+        self.send_profile = False           # --profilo: typical amount and hour go to the LLM
+        self.profiles = {}
         self.mcc_of = {}                    # shop name -> its most frequent MCC, when the CSV has one
         self.osm = None                     # real.osm.OSMIndex, when --osm is on
         self.osm_hits = {}
@@ -111,10 +114,49 @@ class RealCascade:
         self.mcc_of = {n: c.most_common(1)[0][0] for n, c in seen.items()}
         return sum(1 for t in txs if t.kind == "card" and t.amount < 0 and t.mcc)
 
-    def mcc_hit(self, key, mcc=""):
+    def learn_profiles(self, txs):
+        """How payments at each shop look: count, typical amount, usual hours. Sent to the
+        LLM only with --profilo, as a hint for names that say nothing."""
+        amounts, hours = defaultdict(list), defaultdict(list)
+        for t in txs:
+            if t.kind == "card" and t.amount < 0:
+                n = merchant_name(t.description)
+                amounts[n].append(round(-t.amount, 2))
+                if getattr(t, "hour", None) is not None:
+                    hours[n].append(t.hour)
+        for n, am in amounts.items():
+            common, k = Counter(am).most_common(1)[0]
+            if k >= 2 and k >= 0.3 * len(am):
+                money = f"usually {common:.2f} EUR ({k} of {len(am)})"
+            else:
+                money = f"median {sorted(am)[len(am) // 2]:.2f} EUR"
+            text = f"{len(am)} payment{'s' if len(am) > 1 else ''}, {money}"
+            h = sorted(hours.get(n, []))
+            if h:
+                lo, hi = h[len(h) // 4], h[(3 * len(h)) // 4]
+                text += f", mostly {lo:02d}-{hi + 1:02d}h" if lo != hi else f", around {lo:02d}h"
+            self.profiles[n] = text
+
+    def mcc_hit(self, key, mcc="", fallback=False):
+        """Category from the MCC table. Ambiguous codes (MCC_ASK_LLM) answer only with
+        fallback=True, after the LLM has had its say."""
         if not self.use_mcc:
             return None
-        return MCC.get(mcc or self.mcc_of.get(key, ""))
+        code = mcc or self.mcc_of.get(key, "")
+        if code in MCC_ASK_LLM and not fallback:
+            return None
+        return MCC.get(code)
+
+    def akey(self, name):
+        """Cache key of an LLM answer: the name, plus the MCC when there is one, so that a
+        shop asked once without a code is asked again when its code becomes known."""
+        code = self.mcc_of.get(name, "") if self.use_mcc else ""
+        return f"{name} | MCC {code}" if code else name
+
+    def answer(self, name):
+        if name in self.user_keys:                        # your own llm_answers.json wins
+            return self.answers.get(name)
+        return self.answers.get(self.akey(name), self.answers.get(name))
 
     def resolved_names(self, txs):
         """Names already placed by MCC, OpenStreetMap or the LLM: twins can inherit from them."""
@@ -124,7 +166,7 @@ class RealCascade:
                 continue
             n = merchant_name(t.description)
             hit = self.mcc_hit(n) or self.osm_hit(n, t.description)
-            main, sub = (hit[0], hit[1]) if hit else parse_answer(self.answers.get(n))
+            main, sub = (hit[0], hit[1]) if hit else parse_answer(self.answer(n))
             if main:
                 out[n] = (main, sub)
         return out
@@ -138,8 +180,9 @@ class RealCascade:
             return {}
         names = {merchant_name(t.description): t.description for t in txs
                  if t.kind == "card" and t.amount < 0}
-        todo = sorted(n for n in set(names) - set(self.answers) - set(self.personal) - set(self.twins)
-                      if not self.brand(n)[1] and not self.kw(n)[0] and not self.mcc_hit(n)
+        todo = sorted(n for n in set(names) - set(self.personal) - set(self.twins)
+                      if self.akey(n) not in self.answers and n not in self.user_keys
+                      and not self.brand(n)[1] and not self.kw(n)[0] and not self.mcc_hit(n)
                       and not self.osm_hit(n, names[n]))
         new = {}
         if todo:
@@ -147,9 +190,10 @@ class RealCascade:
                   f"{(len(todo) + 49) // 50} richieste...")
         for i in range(0, len(todo), 50):
             batch = todo[i:i + 50]
-            items = [(n, self.mcc_of.get(n, "")) for n in batch]      # generic MCCs help too
+            items = [(n, mcc_text(self.mcc_of.get(n, "")) if self.use_mcc else "",  # generic too
+                      self.profiles.get(n, "") if self.send_profile else "") for n in batch]
             for name, cat in zip(batch, self.llm.classify_batch(items)):
-                new[name] = cat or "?"          # "?" = the model said it can't tell: don't re-ask
+                new[self.akey(name)] = cat or "?"   # "?" = the model can't tell: don't re-ask
             self.answers.update(new)
         return new
 
@@ -196,9 +240,12 @@ class RealCascade:
                 tx.level = L_OSM
             else:
                 self.asked.add(key)
-                main, sub = parse_answer(self.answers.get(key))
+                main, sub = parse_answer(self.answer(key))
+                fallback = self.mcc_hit(key, tx.mcc, fallback=True)
                 if main:
                     tx.category, tx.sub, tx.level = main, sub, L_LLM
+                elif fallback:                  # ambiguous MCC, LLM silent: table answer
+                    (tx.category, tx.sub), tx.level = fallback, L_MCC
                 else:
                     tx.category, tx.level = "Da verificare", L_UNK
 
@@ -472,6 +519,8 @@ def main():
     ap.add_argument("--labels", help="default: input/etichette_compilate.xlsx se esiste")
     ap.add_argument("--osm", action="store_true",
                     help="cerca i negozi sconosciuti nei dati di OpenStreetMap (città in OSM_CITIES)")
+    ap.add_argument("--profilo", action="store_true",
+                    help="manda all'LLM anche importo tipico e orario dei negozi sconosciuti")
     ap.add_argument("--llm", choices=["risposte", "gemini", "claude", "aperto", "auto"], default="risposte",
                     help="auto = il provider scelto nel .env (LLM_PROVIDER) o quello con la chiave")
     args = ap.parse_args()
@@ -498,7 +547,11 @@ def main():
         except LLMError as e:
             sys.exit(f"LLM non disponibile: {e}")
     cascade = RealCascade(answers, llm)
+    cascade.user_keys = {merchant_name(k) for k in (
+        json.loads(answers_file.read_text(encoding="utf-8"))["answers"] if answers_file.exists() else {})}
     with_mcc = cascade.learn_mcc(txs)
+    cascade.learn_profiles(txs)
+    cascade.send_profile = args.profilo
     if args.osm:
         from real.osm import OSMError, OSMIndex
         from spark.env import load_env

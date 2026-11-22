@@ -260,6 +260,8 @@ img.chart { max-width: 100%; border-radius: 10px; border: 1px solid var(--line);
           <button class="btn" id="save-key">Salva chiave</button>
           <button class="btn link hidden" id="del-key">Rimuovi chiave</button>
         </div>
+        <label class="inl" style="margin-top:10px"><input type="checkbox" id="use-profile">
+          Manda anche importo tipico e orario dei negozi sconosciuti (aiuta con i nomi che non dicono niente)</label>
         <p class="hint">La chiave viene salvata in <code>spark_prototype/.env</code>, che non va su GitHub.
           Al provider arrivano solo i nomi dei negozi sconosciuti, una volta sola ciascuno: importi, IBAN e il tuo
           nome no. Le risposte restano in cache: un negozio già chiesto non si paga una seconda volta.</p>
@@ -444,7 +446,8 @@ async function run(mode) {
   const users = $("#users").value;
   try {
     const extra = mode === "sim" ? "&users=" + users
-      : ($("#use-llm").checked ? "&llm=1" : "") + ($("#use-osm").checked ? "&osm=1" : "");
+      : ($("#use-llm").checked ? "&llm=1" : "") + ($("#use-osm").checked ? "&osm=1" : "")
+        + ($("#use-profile").checked ? "&profile=1" : "");
     const j = await api(`/api/run?mode=${mode}${extra}`, { method: "POST" });
     render(j.status);
     showResult(mode, j);
