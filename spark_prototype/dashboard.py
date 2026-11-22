@@ -18,6 +18,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
+from spark.env import PROVIDERS, key_status, provider, read_env, set_value
+
 HERE = Path(__file__).parent
 IN = HERE / "input"
 OUT = HERE / "output"
@@ -69,8 +71,67 @@ def status():
         "answers": file_info(answers) if answers.exists() else None,
         "outputs": outputs,
         "missing_deps": missing_deps(),
+        "llm": llm_status(),
+        "osm": osm_status(),
         "python": sys.executable,
     }
+
+
+def _has(module):
+    try:
+        __import__(module)
+        return True
+    except ImportError:
+        return False
+
+
+def llm_status():
+    from spark.llm import DEFAULT_GEMINI_MODEL, DEFAULT_MODEL
+    env = read_env()
+    sdk = {"gemini": ("google.genai", "google-genai"), "claude": ("anthropic", "anthropic")}
+    models = {"gemini": env.get("GEMINI_MODEL") or DEFAULT_GEMINI_MODEL,
+              "claude": env.get("SPARK_LLM_MODEL") or DEFAULT_MODEL}
+    cache = OUT / "reale" / "risposte_llm_cache.json"
+    try:
+        cached = len(json.loads(cache.read_text(encoding="utf-8"))) if cache.exists() else 0
+    except (OSError, ValueError):
+        cached = 0
+    return {"provider": provider(), "cached": cached, "providers": {
+        p: {**key_status(c["key"]), "name": c["name"], "model": models[p],
+            "sdk": _has(sdk[p][0]), "pip": sdk[p][1]} for p, c in PROVIDERS.items()}}
+
+
+def osm_status():
+    folder = OUT / "reale" / "osm"
+    files = []
+    for f in sorted(folder.glob("*.json")) if folder.exists() else []:
+        try:
+            d = json.loads(f.read_text(encoding="utf-8"))
+            files.append({"city": d.get("city"), "places": len(d.get("places", [])),
+                          "date": datetime.fromtimestamp(d.get("downloaded", 0)).strftime("%d/%m/%Y")})
+        except (OSError, ValueError):
+            pass
+    return {"cities": read_env().get("OSM_CITIES", "Alto Adige"), "cached": files}
+
+
+def set_cities(raw):
+    cities = ", ".join(c.strip() for c in raw.decode("utf-8", "replace").split(",") if c.strip())
+    if not cities or len(cities) > 300:
+        raise ValueError("Scrivi una o più città separate da virgola, es. Alto Adige, Milano.")
+    set_value("OSM_CITIES", cities)
+
+
+def set_key(prov, raw):
+    if prov not in PROVIDERS:
+        raise ValueError("Provider sconosciuto.")
+    conf = PROVIDERS[prov]
+    key = raw.decode("utf-8", "replace").strip()
+    if key and (not key.startswith(conf["prefix"]) or any(c.isspace() for c in key) or len(key) < 20):
+        raise ValueError(f"Non sembra una chiave {conf['name']}: deve iniziare con "
+                         f"{conf['prefix']} e non avere spazi.")
+    set_value(conf["key"], key)
+    if key:
+        set_value("LLM_PROVIDER", prov)
 
 
 def save_upload(slot, filename, data):
@@ -119,9 +180,10 @@ def remove_input(slot):
         shutil.move(str(p), arch / f"{p.stem}_{stamp}{p.suffix}")
 
 
-def run_script(mode, users=None):
+def run_script(mode, users=None, llm=False, osm=False):
     if mode == "real":
-        cmd = [sys.executable, "run_real.py"]
+        cmd = ([sys.executable, "run_real.py"] + (["--osm"] if osm else [])
+               + (["--llm", "auto"] if llm else []))
     elif mode == "sim":
         cmd = [sys.executable, "run.py"]
         if users:
@@ -263,8 +325,20 @@ class Handler(BaseHTTPRequestHandler):
             if url.path == "/api/remove":
                 remove_input(q.get("slot"))
                 return self._send(200, {"ok": True, "status": status()})
+            if url.path == "/api/osm-cities":
+                set_cities(data)
+                return self._send(200, {"ok": True, "status": status()})
+            if url.path == "/api/provider":
+                if q.get("p") not in PROVIDERS:
+                    raise ValueError("Provider sconosciuto.")
+                set_value("LLM_PROVIDER", q["p"])
+                return self._send(200, {"ok": True, "status": status()})
+            if url.path == "/api/key":
+                set_key(q.get("p", provider()), b"" if q.get("remove") else data)
+                return self._send(200, {"ok": True, "status": status()})
             if url.path == "/api/run":
-                res = run_script(q.get("mode"), q.get("users"))
+                res = run_script(q.get("mode"), q.get("users"), q.get("llm") == "1",
+                                 q.get("osm") == "1")
                 res["status"] = status()
                 return self._send(200, res)
         except subprocess.TimeoutExpired:

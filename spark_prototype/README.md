@@ -13,6 +13,7 @@ spark_prototype/
 │   └── reale/                     risultati di run_real.py (DATI PERSONALI)
 ├── dashboard.py            ← interfaccia grafica: python dashboard.py
 ├── dashboard.html          pagina della dashboard
+├── .env                    ← la tua chiave API (non va su git, vedi .env.example)
 ├── run.py                  simulazione con 1.000 utenti finti
 ├── run_real.py             analisi del tuo estratto conto
 ├── spark/                  codice dell'algoritmo (cascata, regole, grafico)
@@ -147,16 +148,47 @@ Le parole chiave valgono in ordine: «BAR TABACCHI» è una tabaccheria, «GELAT
 gelateria. I nomi riconosciuti vengono ricordati in `output/reale/negozi_conosciuti.json`,
 così i gemelli funzionano anche su estratti successivi.
 
-## Usare un modello vero (opzionale)
+## OpenStreetMap: negozi sconosciuti senza API e senza chiave
 
-```bash
-pip install anthropic
-export ANTHROPIC_API_KEY=...
-python run.py --llm claude      # modello configurabile con SPARK_LLM_MODEL
-```
+`python run_real.py --osm` (o l'interruttore nella dashboard) scarica una volta da
+OpenStreetMap l'elenco pubblico di bar, ristoranti, negozi, palestre... delle città in
+`OSM_CITIES` (nel `.env`, default `Alto Adige`) e lo salva in `output/reale/osm/` per 30 giorni.
+Poi confronta i nomi del tuo estratto con quella lista **sul tuo computer**: a OpenStreetMap
+arriva solo il nome della città.
 
-Questa strada non è stata provata nel prototipo consegnato (nessuna chiave disponibile):
-testatela prima di mostrarla. In banca si userebbe un modello ospitato in UE o installato in casa.
+- Abbina solo nomi identici («Da Gino» = «Da Gino») o che iniziano uguale («Weinstube» = «Weinstubenhaus»),
+  e solo se tutti i locali con quel nome sono dello stesso tipo. Niente somiglianze vaghe:
+  «Rossis» non è «Rossi».
+- Il tipo di locale (`shop=tobacco`, `amenity=bar`...) diventa categoria e sottocategoria
+  (tabella in `real/osm.py`).
+- Viene dopo dizionario e parole chiave e prima dell'LLM: quello che trova OSM non si paga.
+- Città molto grandi (Milano) a volte vanno in timeout sui server gratuiti: vengono saltate
+  con un avviso, riprova più tardi.
+
+## Usare un LLM per i negozi sconosciuti (opzionale): Gemini o Claude
+
+1. `pip install google-genai` (per Gemini) oppure `pip install anthropic` (per Claude)
+2. Chiave: nella dashboard scegli il provider, incolla la chiave e «Salva chiave».
+   Oppure copia `.env.example` come `.env` e compilalo. Il `.env` resta solo sul tuo computer.
+   Chiave Gemini: https://aistudio.google.com/apikey
+3. Dashboard: attiva «Usa un LLM per i negozi che non riconosce» e premi Analizza.
+   Da terminale: `python run_real.py --llm gemini` (o `claude`, o `auto` = quello del `.env`).
+
+Modelli di default: `gemini-3.5-flash-lite` (economico, ragionamento basso) e
+`claude-opus-5-5`. Si cambiano con `GEMINI_MODEL` e `SPARK_LLM_MODEL` nel `.env`.
+
+Come funziona:
+- arrivano ad Anthropic **solo i nomi** dei negozi che dizionario, parole chiave e gemelli non
+  hanno riconosciuto, 50 per richiesta. Niente importi, IBAN o nomi di clienti;
+- la risposta è vincolata da uno schema JSON: può essere solo una delle sottocategorie
+  («Ristoranti e bar > Bar e caffè»...) oppure «NON SO», se dal nome non si capisce;
+- le risposte finiscono in `output/reale/risposte_llm_cache.json`: un negozio non viene mai
+  chiesto due volte. Le tue risposte in `input/llm_answers.json` hanno sempre la precedenza;
+- modello di default `claude-opus-5-5`, cambiabile con `SPARK_LLM_MODEL` nel `.env`.
+
+Anche `python run.py --llm claude` usa il modello vero sulla simulazione, ma con migliaia di
+esercenti finti fa molte richieste: meglio non lanciarlo senza motivo.
+In banca si userebbe un modello ospitato in UE o installato in casa.
 
 ## Struttura
 

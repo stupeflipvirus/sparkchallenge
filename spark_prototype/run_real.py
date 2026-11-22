@@ -3,7 +3,7 @@
     python run_real.py                  # reads the CSV in input/ (and input/etichette_compilate.xlsx if present)
     python run_real.py altro.csv        # explicit CSV path
     python run_real.py --labels file.xlsx   # explicit labels file
-    python run_real.py --llm claude     # real LLM for unknown shops
+    python run_real.py --llm gemini     # real LLM for unknown shops (or claude, or auto)
 
 Everything runs locally. With the default (no --llm claude) nothing leaves the computer.
 Without MCC codes or a bank-wide history the ML level is skipped: it only makes sense
@@ -12,6 +12,7 @@ when trained on thousands of customers.
 import argparse
 import json
 import re
+import sys
 from collections import Counter, defaultdict
 from datetime import date
 from pathlib import Path
@@ -20,6 +21,7 @@ from real.brands import (BRANDS, BUDGET_CATEGORIES, CATEGORIES, NO_SUB, TAXONOMY
                          keyword, parse_answer)
 from real.revolut import load_revolut
 from spark import insights
+from spark.llm import LLMError
 from spark.normalize import merchant_name
 
 HERE = Path(__file__).parent
@@ -27,9 +29,13 @@ IN = HERE / "input"
 OUT = HERE / "output" / "reale"
 LABELS_DEFAULT = IN / "etichette_compilate.xlsx"
 MEMORY = OUT / "negozi_conosciuti.json"   # shop names placed by keywords, kept between runs
-L_USER, L_BRAND, L_WORD, L_RULE, L_LLM, L_UNK = LEVELS = [
-    "correzione utente", "dizionario catene", "parole chiave", "regole bonifici",
+LLM_CACHE = OUT / "risposte_llm_cache.json"  # what the real model answered, never asked twice
+LLM_LABELS = [f"{m} > {s}" for m, subs in TAXONOMY.items()
+              if m not in ("Trasferimenti", "Risparmio e investimenti") for s in subs]
+L_USER, L_BRAND, L_WORD, L_OSM, L_RULE, L_LLM, L_UNK = LEVELS = [
+    "correzione utente", "dizionario catene", "parole chiave", "OpenStreetMap", "regole bonifici",
     "LLM (1 volta per negozio)", "da verificare"]
+OSM_DIR = OUT / "osm"                       # public map data, cached for 30 days
 INVEST = re.compile(r"\b(SIM|INVEST\w*|BROKER|ETF|DIRECTA|FINECO|DEGIRO|TRADE REPUBLIC|SCALABLE)\b")
 RENT = re.compile(r"\b(AFFITTO|LOCAZIONE|CANONE)\b")
 DELIVERY = {"DELIVEROO", "GLOVO", "FOODINHO", "JUST EAT", "UBER EATS", "WOLT", "FOODORA"}
@@ -53,6 +59,15 @@ class RealCascade:
         self.personal = {}
         self.asked = set()
         self.twins = {}
+        self.osm = None                     # real.osm.OSMIndex, when --osm is on
+        self.osm_hits = {}
+
+    def osm_hit(self, key, description):
+        if not self.osm:
+            return None
+        if key not in self.osm_hits:
+            self.osm_hits[key] = self.osm.lookup(description)
+        return self.osm_hits[key]
 
     def learn_twins(self, txs, remembered=()):
         """Same shop, two names: 'ROSSI MARIO' and 'ROSSI MARIO TABACCHI', 'DA GINO' and
@@ -77,12 +92,21 @@ class RealCascade:
     def prepare_llm(self, txs):
         """Nightly batch: shops not in the dictionary are sent once to the real model."""
         if not self.llm:
-            return
-        todo = sorted({merchant_name(t.description) for t in txs if t.kind == "card"
-                       and not self.brand(merchant_name(t.description))[1]} - set(self.answers))
+            return {}
+        names = {merchant_name(t.description): t.description for t in txs
+                 if t.kind == "card" and t.amount < 0}
+        todo = sorted(n for n in set(names) - set(self.answers) - set(self.personal) - set(self.twins)
+                      if not self.brand(n)[1] and not keyword(n)[0] and not self.osm_hit(n, names[n]))
+        new = {}
+        if todo:
+            print(f"LLM ({self.llm.model}): {len(todo)} negozi nuovi da classificare, "
+                  f"{(len(todo) + 49) // 50} richieste...")
         for i in range(0, len(todo), 50):
-            for name, cat in zip(todo[i:i + 50], self.llm.classify_batch([(n, "") for n in todo[i:i + 50]])):
-                self.answers[name] = cat
+            batch = todo[i:i + 50]
+            for name, cat in zip(batch, self.llm.classify_batch([(n, "") for n in batch])):
+                new[name] = cat or "?"          # "?" = the model said it can't tell: don't re-ask
+            self.answers.update(new)
+        return new
 
     def categorize(self, tx):
         """Sets tx.category (main), tx.sub (subcategory) and tx.level (who decided)."""
@@ -120,6 +144,9 @@ class RealCascade:
             elif key in self.twins:
                 tx.category, tx.sub, other = self.twins[key]
                 tx.level, tx.word = L_WORD, f"= {other}"
+            elif self.osm_hit(key, tx.description):
+                tx.category, tx.sub, tx.osm = self.osm_hit(key, tx.description)
+                tx.level = L_OSM
             else:
                 self.asked.add(key)
                 main, sub = parse_answer(self.answers.get(key))
@@ -149,6 +176,11 @@ def report_cascade(txs, cascade):
         print("\nParole chiave che hanno deciso da sole (la parola basta, il negozio no):")
         for (w, main, sub), n in words.most_common(12):
             print(f"  {w:<26} → {main} › {sub}  ({n} pagamenti)")
+    osm = Counter((t.description, t.osm, t.category, t.sub) for t in card if t.level == L_OSM)
+    if osm:
+        print("\nTrovati su OpenStreetMap (nome dell'estratto = nome sulla mappa):")
+        for (desc, place, main, sub), n in osm.most_common(12):
+            print(f"  {desc[:24]:<24} = {place[:24]:<24} → {main} › {sub}  ({n})")
     unk = Counter(t.description for t in card if t.level == L_UNK)
     if unk:
         print(f"\nDa verificare: {sum(unk.values())} pagamenti in {len(unk)} negozi. I più frequenti:")
@@ -326,7 +358,7 @@ def read_labels(path):
     return labels, notes
 
 
-def evaluate(txs, labels, answers, notes=None, cascade_known=()):
+def evaluate(txs, labels, answers, notes=None, cascade_known=(), osm=None):
     all_card = [t for t in txs if t.kind == "card" and t.amount < 0]
     card = [t for t in all_card if t.key in labels]
     line("═")
@@ -354,6 +386,7 @@ def evaluate(txs, labels, answers, notes=None, cascade_known=()):
 
     print("\nSe correggi ogni errore la prima volta che lo vedi, mese per mese:")
     cas = RealCascade(answers)
+    cas.osm = osm
     cas.learn_twins(txs, cascade_known)
     per_month = defaultdict(lambda: [0, 0, 0])   # total, right, corrections
     for t in txs:
@@ -384,7 +417,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("csv", nargs="?", help="export Revolut; default: l'unico .csv in input/")
     ap.add_argument("--labels", help="default: input/etichette_compilate.xlsx se esiste")
-    ap.add_argument("--llm", choices=["risposte", "claude"], default="risposte")
+    ap.add_argument("--osm", action="store_true",
+                    help="cerca i negozi sconosciuti nei dati di OpenStreetMap (città in OSM_CITIES)")
+    ap.add_argument("--llm", choices=["risposte", "gemini", "claude", "auto"], default="risposte",
+                    help="auto = il provider scelto nel .env (LLM_PROVIDER) o quello con la chiave")
     args = ap.parse_args()
     if not args.csv:
         found = sorted(IN.glob("*.csv"))
@@ -398,16 +434,36 @@ def main():
 
     txs, skipped = load_revolut(args.csv)
     answers_file = IN / "llm_answers.json"        # personal: names of the shops you visit
-    answers = (json.loads(answers_file.read_text(encoding="utf-8"))["answers"]
-               if answers_file.exists() else {})
+    cached = json.loads(LLM_CACHE.read_text(encoding="utf-8")) if LLM_CACHE.exists() else {}
+    answers = {**cached, **(json.loads(answers_file.read_text(encoding="utf-8"))["answers"]
+                            if answers_file.exists() else {})}   # your own answers win
     llm = None
-    if args.llm == "claude":
-        from spark.llm import ClaudeLLM
-        llm = ClaudeLLM()
+    if args.llm != "risposte":
+        from spark.llm import make_llm
+        try:
+            llm = make_llm(None if args.llm == "auto" else args.llm, labels=LLM_LABELS, unknown=None)
+        except LLMError as e:
+            sys.exit(f"LLM non disponibile: {e}")
     cascade = RealCascade(answers, llm)
+    if args.osm:
+        from real.osm import OSMError, OSMIndex
+        from spark.env import load_env
+        cities = [c.strip() for c in load_env().get("OSM_CITIES", "Alto Adige").split(",") if c.strip()]
+        try:
+            cascade.osm = OSMIndex.for_cities(cities, OSM_DIR)
+        except OSMError as e:
+            sys.exit(f"OpenStreetMap non disponibile: {e}")
     remembered = (json.loads(MEMORY.read_text(encoding="utf-8")) if MEMORY.exists() else [])
     cascade.learn_twins(txs, remembered)
-    cascade.prepare_llm(txs)
+    try:
+        new = cascade.prepare_llm(txs)
+    except LLMError as e:
+        sys.exit(f"LLM non disponibile: {e}")
+    if new:
+        OUT.mkdir(parents=True, exist_ok=True)
+        LLM_CACHE.write_text(json.dumps({**cached, **new}, ensure_ascii=False, indent=1),
+                             encoding="utf-8")
+        print(f"Risposte salvate in {LLM_CACHE.name}: la prossima volta non si richiedono.\n")
     for t in txs:
         cascade.categorize(t)
 
@@ -422,7 +478,7 @@ def main():
     print(f"\nOgni transazione, con categoria e livello, è in {OUT / 'transazioni_categorizzate.xlsx'}")
     if args.labels:
         print()
-        evaluate(txs, labels, cascade.answers, notes, cascade.known)
+        evaluate(txs, labels, cascade.answers, notes, cascade.known, cascade.osm)
     else:
         n = write_label_sheet(txs, OUT / "etichette.xlsx")
         print(f"\nPer misurare l'accuratezza: compila {OUT / 'etichette.xlsx'} ({n} negozi), "

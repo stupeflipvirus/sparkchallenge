@@ -83,6 +83,28 @@ h1 span { color: var(--accent); }
 .spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff;
   border-radius: 50%; animation: spin .7s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+.llm-box { border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 16px; }
+.llm-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.llm-box .hint { font-size: 12px; color: var(--muted); margin: 10px 0 0; }
+.key-row { margin-top: 10px; }
+.key-row input { flex: 1; min-width: 200px; font: inherit; font-size: 13px; padding: 7px 10px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); }
+.switch { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+.switch span { width: 36px; height: 20px; border-radius: 99px; background: var(--line); position: relative;
+  transition: background .15s; flex: none; }
+.switch span::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px;
+  border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.switch input:checked + span { background: var(--accent); }
+.switch input:checked + span::after { transform: translateX(16px); }
+.switch input:disabled + span { opacity: .5; }
+.switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: var(--panel); color: var(--muted); font: inherit; font-size: 13px;
+  padding: 6px 12px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.pill-ok { color: var(--ok); } .pill-bad { color: var(--bad); }
 input[type=number] { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
   width: 110px; background: var(--panel); color: var(--ink); }
 label.inl { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
@@ -209,6 +231,39 @@ img.chart { max-width: 100%; border-radius: 10px; border: 1px solid var(--line);
     <div class="step">
       <div class="step-h"><div class="num">2</div><div><h2>Esegui l'analisi</h2>
         <p>Di solito ci mette pochi secondi.</p></div></div>
+      <div class="llm-box" id="osm-box">
+        <div class="llm-top">
+          <label class="switch"><input type="checkbox" id="use-osm"><span></span>
+            Cerca i negozi sconosciuti su OpenStreetMap</label>
+          <span class="run-info">gratis, senza chiave</span>
+        </div>
+        <div class="row key-row">
+          <input type="text" id="osm-cities" placeholder="Città, separate da virgola (es. Alto Adige, Milano)">
+          <button class="btn" id="save-cities">Salva città</button>
+        </div>
+        <div class="run-info" id="osm-status" style="margin-top:8px"></div>
+        <p class="hint">Scarica una volta l'elenco pubblico di bar, negozi e locali di queste città e lo confronta
+          con i tuoi movimenti sul computer: a OpenStreetMap arriva solo il nome della città. Il primo download può
+          richiedere un minuto, poi resta in cache per 30 giorni.</p>
+      </div>
+      <div class="llm-box" id="llm-box">
+        <div class="llm-top">
+          <label class="switch"><input type="checkbox" id="use-llm" disabled><span></span>
+            Usa un LLM per i negozi che non riconosce</label>
+          <div class="seg" id="prov">
+            <button data-p="gemini">Google Gemini</button><button data-p="claude">Anthropic Claude</button>
+          </div>
+        </div>
+        <div class="run-info" id="llm-status" style="margin-top:8px"></div>
+        <div class="row key-row">
+          <input type="password" id="api-key" autocomplete="off">
+          <button class="btn" id="save-key">Salva chiave</button>
+          <button class="btn link hidden" id="del-key">Rimuovi chiave</button>
+        </div>
+        <p class="hint">La chiave viene salvata in <code>spark_prototype/.env</code>, che non va su GitHub.
+          Al provider arrivano solo i nomi dei negozi sconosciuti, una volta sola ciascuno: importi, IBAN e il tuo
+          nome no. Le risposte restano in cache: un negozio già chiesto non si paga una seconda volta.</p>
+      </div>
       <div class="run-box">
         <button class="btn primary" id="run-real" disabled>Analizza estratto</button>
         <div class="run-info" id="real-info">Carica prima l'estratto Revolut.</div>
@@ -315,6 +370,26 @@ function render(st) {
     ? `Userà ${used.join(" + ")}.` + (st.labels ? " Misura anche l'accuratezza." : " Senza etichette non misura l'accuratezza.")
     : csv.length ? "Lascia un solo CSV." : "Carica prima l'estratto Revolut.";
 
+  const O = st.osm, oc = $("#osm-cities");
+  if (document.activeElement !== oc) oc.value = O.cities;
+  $("#osm-status").innerHTML = O.cached.length
+    ? "In cache: " + O.cached.map(c => `${esc(c.city)} (${c.places.toLocaleString("it-IT")} locali, ${c.date})`).join(" · ")
+    : "Ancora nessuna città scaricata.";
+  if (ready && $("#use-osm").checked) $("#real-info").innerHTML += " Cerca anche su OpenStreetMap.";
+  const prov = st.llm.provider, L = st.llm.providers[prov], use = $("#use-llm");
+  $$("#prov button").forEach(b => b.classList.toggle("on", b.dataset.p === prov));
+  $("#api-key").placeholder = prov === "gemini" ? "Incolla la chiave Gemini (AIza...)" : "Incolla la chiave Anthropic (sk-ant-...)";
+  use.disabled = !(L.set && L.sdk);
+  if (use.disabled) use.checked = false;
+  $("#del-key").classList.toggle("hidden", !L.set);
+  $("#llm-status").innerHTML = !L.sdk
+    ? `<span class="pill-bad">Manca la libreria: <code>pip install ${esc(L.pip)}</code></span>`
+    : L.set
+      ? `<span class="pill-ok">✓ Chiave ${esc(L.hint)}</span> da ${esc(L.source)} · modello <code>${esc(L.model)}</code>` +
+        (st.llm.cached ? ` · ${st.llm.cached} negozi già in cache` : "")
+      : `<span class="pill-bad">Nessuna chiave ${esc(L.name)}</span>`;
+  if (ready && use.checked) $("#real-info").innerHTML += ` Chiede a ${esc(L.name)} i negozi sconosciuti.`;
+
   renderDownloads("real", st.outputs.reale);
   renderDownloads("sim", st.outputs.simulazione);
 }
@@ -367,13 +442,41 @@ async function run(mode) {
   $$(".btn.primary").forEach(b => b.disabled = true);
   const users = $("#users").value;
   try {
-    const j = await api(`/api/run?mode=${mode}${mode === "sim" ? "&users=" + users : ""}`, { method: "POST" });
+    const extra = mode === "sim" ? "&users=" + users
+      : ($("#use-llm").checked ? "&llm=1" : "") + ($("#use-osm").checked ? "&osm=1" : "");
+    const j = await api(`/api/run?mode=${mode}${extra}`, { method: "POST" });
     render(j.status);
     showResult(mode, j);
   } catch (e) { toast(e.message); }
   finally { btn.textContent = label; $("#run-sim").disabled = false; if (state) render(state); }
 }
 $("#run-real").onclick = () => run("real");
+$("#use-llm").onchange = () => state && render(state);
+$("#use-osm").onchange = () => state && render(state);
+$("#save-cities").onclick = async () => {
+  try {
+    const j = await api("/api/osm-cities", { method: "POST", body: $("#osm-cities").value });
+    render(j.status); toast("Città salvate");
+  } catch (e) { toast(e.message); }
+};
+$$("#prov button").forEach(b => b.onclick = async () => {
+  try { const j = await api(`/api/provider?p=${b.dataset.p}`, { method: "POST" }); render(j.status); }
+  catch (e) { toast(e.message); }
+});
+$("#save-key").onclick = async () => {
+  const k = $("#api-key").value.trim();
+  if (!k) return toast("Incolla prima la chiave.");
+  try {
+    const j = await api(`/api/key?p=${state.llm.provider}`, { method: "POST", body: k });
+    $("#api-key").value = ""; render(j.status); $("#use-llm").checked = true; render(j.status);
+    toast("Chiave salvata in .env");
+  } catch (e) { toast(e.message); }
+};
+$("#api-key").onkeydown = e => { if (e.key === "Enter") $("#save-key").click(); };
+$("#del-key").onclick = async () => {
+  try { const j = await api(`/api/key?remove=1&p=${state.llm.provider}`, { method: "POST" }); render(j.status); toast("Chiave rimossa"); }
+  catch (e) { toast(e.message); }
+};
 $("#run-sim").onclick = () => run("sim");
 
 function showResult(mode, j) {

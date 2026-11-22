@@ -17,7 +17,7 @@ from spark import demo_user, insights
 from spark.categorizer import LEVELS, Categorizer
 from spark.config import (LLM_BATCH_SIZE, TOKENS_IN_PER_REQUEST, TOKENS_OUT_PER_REQUEST,
                           USER_NOTICE_PROB)
-from spark.llm import ClaudeLLM, MockLLM
+from spark.llm import LLMError, MockLLM, make_llm
 from spark.normalize import merchant_name
 from spark.synthetic import Population, build_universe, chain_dictionary
 
@@ -204,7 +204,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--users", type=int, default=1000)
     ap.add_argument("--merchants", type=int, default=1500)
-    ap.add_argument("--llm", choices=["mock", "claude"], default="mock")
+    ap.add_argument("--llm", choices=["mock", "gemini", "claude"], default="mock")
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
 
@@ -213,7 +213,13 @@ def main():
     # What the bank already knows: about 30% of local shops categorized in the past.
     seed = {m.acceptor_id: (merchant_name(m.pos), m.mcc, m.truth)
             for m in random.Random(1).sample(locals_, int(len(locals_) * 0.3))}
-    llm = ClaudeLLM() if args.llm == "claude" else MockLLM()
+    if args.llm != "mock":
+        try:
+            llm = make_llm(args.llm)
+        except LLMError as e:
+            raise SystemExit(f"LLM non disponibile: {e}")
+    else:
+        llm = MockLLM()
     cat = Categorizer(chain_dictionary(), llm, seed)
     pop = Population(args.users, locals_, chains)
 

@@ -3,3 +3,6 @@ input/*
 output/reale/
 __pycache__/
 .DS_Store
+
+# chiave API e impostazioni locali
+.env
