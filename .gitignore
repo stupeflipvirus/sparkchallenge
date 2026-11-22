@@ -5,3 +5,8 @@ __pycache__/
 # file personali di prova (etichette con i negozi veri)
 prove/
 ~$*
+
+# chiavi API e impostazioni locali: mai su git, in nessuna cartella
+.env
+.env.*
+!.env.example
