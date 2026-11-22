@@ -113,9 +113,30 @@ Le parole chiave valgono in ordine: «BAR TABACCHI» è una tabaccheria, «GELAT
 gelateria, «SUSHIBAR» un ristorante. I nomi riconosciuti vengono ricordati in
 `output/reale/negozi_conosciuti.json`, così i gemelli funzionano anche sugli estratti successivi.
 
-Risultato su un estratto reale di 14 mesi (584 pagamenti con carta), senza LLM:
-**84% categorizzato da solo, 95% di questi giusto**. Le parole chiave da sole hanno azzeccato
-151 pagamenti su 151.
+Il «nome simile» eredita la categoria da un nome più completo già riconosciuto dalle parole
+chiave, da OpenStreetMap o dall'LLM, ma solo se in comune c'è una parola distintiva: «Bar» o
+«Tabacchi» da soli non bastano. Così l'LLM (o una parola chiave) capisce il nome completo e il
+nome simile lo estende alle versioni abbreviate dello stesso negozio.
+
+Cosa aggiunge ogni livello, su un estratto reale di 14 mesi (425 pagamenti con carta
+etichettati a mano), senza LLM:
+
+| Livelli attivi | Categorizzati da soli | Di questi, giusti | Giusti sul totale | Correzioni in 14 mesi |
+|---|---|---|---|---|
+| Dizionario catene e regole | 49% | 92% | 45% | 25 |
+| + parole chiave | 66% | 94% | 62% | 12 |
+| + nome simile | 84% | 95% | 80% | 10 |
+| + OpenStreetMap | 85% | 95% | 81% | 9 |
+
+Tutti questi livelli sono gratuiti. Parole chiave e nome simile hanno azzeccato tutti i
+pagamenti che hanno deciso (75 su 75 e 76 su 76); gli errori rimasti sono di gusto personale
+(Sisal: «Scommesse» o «Svago»?).
+
+Limite da dire chiaramente: le parole chiave sono state scritte dopo aver visto questo
+estratto. Sono parole generiche (TABACCHERIA, PIZZERIA, FARMACIA...), ma il 100% è di sicuro
+ottimistico, e il «nome simile» poggia su pochi negozi. La prova vera è far girare lo script
+sull'export di un'altra persona: se lì le parole chiave restano intorno al 90%, il risultato
+regge.
 
 ---
 

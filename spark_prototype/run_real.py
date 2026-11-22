@@ -32,9 +32,9 @@ MEMORY = OUT / "negozi_conosciuti.json"   # shop names placed by keywords, kept 
 LLM_CACHE = OUT / "risposte_llm_cache.json"  # what the real model answered, never asked twice
 LLM_LABELS = [f"{m} > {s}" for m, subs in TAXONOMY.items()
               if m not in ("Trasferimenti", "Risparmio e investimenti") for s in subs]
-L_USER, L_BRAND, L_WORD, L_OSM, L_RULE, L_LLM, L_UNK = LEVELS = [
-    "correzione utente", "dizionario catene", "parole chiave", "OpenStreetMap", "regole bonifici",
-    "LLM (1 volta per negozio)", "da verificare"]
+L_USER, L_BRAND, L_WORD, L_TWIN, L_OSM, L_RULE, L_LLM, L_UNK = LEVELS = [
+    "correzione utente", "dizionario catene", "parole chiave", "nome simile", "OpenStreetMap",
+    "regole bonifici", "LLM (1 volta per negozio)", "da verificare"]
 OSM_DIR = OUT / "osm"                       # public map data, cached for 30 days
 INVEST = re.compile(r"\b(SIM|INVEST\w*|BROKER|ETF|DIRECTA|FINECO|DEGIRO|TRADE REPUBLIC|SCALABLE)\b")
 RENT = re.compile(r"\b(AFFITTO|LOCAZIONE|CANONE)\b")
@@ -59,6 +59,8 @@ class RealCascade:
         self.personal = {}
         self.asked = set()
         self.twins = {}
+        self.use_words = True               # switches for the "what each level adds" table
+        self.use_twins = True
         self.osm = None                     # real.osm.OSMIndex, when --osm is on
         self.osm_hits = {}
 
@@ -69,22 +71,47 @@ class RealCascade:
             self.osm_hits[key] = self.osm.lookup(description)
         return self.osm_hits[key]
 
-    def learn_twins(self, txs, remembered=()):
+    def kw(self, name):
+        return keyword(name) if self.use_words else (None, None, None)
+
+    def learn_twins(self, txs, remembered=(), resolved=None):
         """Same shop, two names: 'ROSSI MARIO' and 'ROSSI MARIO TABACCHI', 'DA GINO' and
-        'PIZZERIA DA GINO'. A name the keywords can't place inherits the category of a
-        longer name, seen in the same statement, that contains all its words."""
+        'PIZZERIA DA GINO'. A name nobody could place inherits the category of a longer
+        name, seen in the same statement, that contains all its words and was placed by
+        the keywords, OpenStreetMap or the LLM (`resolved`: name -> (main, sub)).
+        The shared words must include a distinctive one: 'BAR' or 'TABACCHI' alone is not
+        enough, 'ROSSI' or 'GINO' is."""
+        self.twins = {}
         names = {merchant_name(t.description) for t in txs if t.kind == "card"}
-        placed = {n: keyword(n) for n in names | set(remembered)
-                  if not self.brand(n)[1] and keyword(n)[0]}
-        self.known = sorted(placed)
+        by_words = {n: self.kw(n)[:2] for n in names | set(remembered)
+                    if not self.brand(n)[1] and self.kw(n)[0]}
+        self.known = sorted(by_words)
+        if not self.use_twins:
+            return
+        placed = {**(resolved or {}), **by_words}
         for n in names:
-            if n in placed or self.brand(n)[1] or len(n.replace(" ", "")) < 5:
+            if n in placed or self.brand(n)[1] or self.kw(n)[0] or len(n.replace(" ", "")) < 5:
                 continue
             words = set(n.split())
-            hits = {(m, s): other for other, (m, s, _w) in placed.items() if words < set(other.split())}
+            if not any(len(w) >= 4 and not keyword(w)[0] for w in words):
+                continue                       # only generic words: not enough to say "same shop"
+            hits = {cat: other for other, cat in placed.items() if words < set(other.split())}
             if len(hits) == 1:                 # only when all the twins agree
                 (main, sub), other = next(iter(hits.items()))
                 self.twins[n] = (main, sub, other)
+
+    def resolved_names(self, txs):
+        """Names already placed by OpenStreetMap or the LLM: twins can inherit from them."""
+        out = {}
+        for t in txs:
+            if t.kind != "card":
+                continue
+            n = merchant_name(t.description)
+            hit = self.osm_hit(n, t.description)
+            main, sub = (hit[0], hit[1]) if hit else parse_answer(self.answers.get(n))
+            if main:
+                out[n] = (main, sub)
+        return out
 
     def brand(self, name):
         return next(((b, c) for rx, b, c in self.brand_re if rx.search(name)), (None, None))
@@ -96,7 +123,7 @@ class RealCascade:
         names = {merchant_name(t.description): t.description for t in txs
                  if t.kind == "card" and t.amount < 0}
         todo = sorted(n for n in set(names) - set(self.answers) - set(self.personal) - set(self.twins)
-                      if not self.brand(n)[1] and not keyword(n)[0] and not self.osm_hit(n, names[n]))
+                      if not self.brand(n)[1] and not self.kw(n)[0] and not self.osm_hit(n, names[n]))
         new = {}
         if todo:
             print(f"LLM ({self.llm.model}): {len(todo)} negozi nuovi da classificare, "
@@ -119,7 +146,7 @@ class RealCascade:
         if key in self.personal:
             tx.category, tx.level = self.personal[key], L_USER
             # keep the automatic subcategory when the main category agrees with yours
-            auto = self.brand(key)[1] or keyword(key)[:2]
+            auto = self.brand(key)[1] or self.kw(key)[:2]
             if auto and auto[0] == tx.category and auto[1]:
                 tx.sub = auto[1]
         elif tx.kind == "fee":
@@ -135,15 +162,15 @@ class RealCascade:
         else:
             brand, cat = self.brand(key)
             tx.brand = brand
-            main, sub, word = keyword(key)
+            main, sub, word = self.kw(key)
             if cat:
                 (tx.category, tx.sub), tx.level = cat, L_BRAND
             elif main:
                 tx.category, tx.sub, tx.level = main, sub, L_WORD
                 tx.word = word
             elif key in self.twins:
-                tx.category, tx.sub, other = self.twins[key]
-                tx.level, tx.word = L_WORD, f"= {other}"
+                tx.category, tx.sub, tx.twin = self.twins[key]
+                tx.level = L_TWIN
             elif self.osm_hit(key, tx.description):
                 tx.category, tx.sub, tx.osm = self.osm_hit(key, tx.description)
                 tx.level = L_OSM
@@ -173,9 +200,14 @@ def report_cascade(txs, cascade):
           "poi restano in cache)")
     words = Counter((t.word, t.category, t.sub) for t in card if t.level == L_WORD)
     if words:
-        print("\nParole chiave che hanno deciso da sole (la parola basta, il negozio no):")
+        print("\nParole chiave che hanno deciso da sole (la parola basta):")
         for (w, main, sub), n in words.most_common(12):
             print(f"  {w:<26} → {main} › {sub}  ({n} pagamenti)")
+    twins = Counter((t.description, t.twin, t.category, t.sub) for t in card if t.level == L_TWIN)
+    if twins:
+        print("\nRiconosciuti per nome simile (stesso negozio, nome più completo già noto):")
+        for (desc, other, main, sub), n in twins.most_common(12):
+            print(f"  {desc[:24]:<24} = {other[:26]:<26} → {main} › {sub}  ({n})")
     osm = Counter((t.description, t.osm, t.category, t.sub) for t in card if t.level == L_OSM)
     if osm:
         print("\nTrovati su OpenStreetMap (nome dell'estratto = nome sulla mappa):")
@@ -387,7 +419,7 @@ def evaluate(txs, labels, answers, notes=None, cascade_known=(), osm=None):
     print("\nSe correggi ogni errore la prima volta che lo vedi, mese per mese:")
     cas = RealCascade(answers)
     cas.osm = osm
-    cas.learn_twins(txs, cascade_known)
+    cas.learn_twins(txs, cascade_known, cas.resolved_names(txs))
     per_month = defaultdict(lambda: [0, 0, 0])   # total, right, corrections
     for t in txs:
         if t.kind != "card" or t.amount >= 0:
@@ -454,7 +486,7 @@ def main():
         except OSMError as e:
             sys.exit(f"OpenStreetMap non disponibile: {e}")
     remembered = (json.loads(MEMORY.read_text(encoding="utf-8")) if MEMORY.exists() else [])
-    cascade.learn_twins(txs, remembered)
+    cascade.learn_twins(txs, remembered, cascade.resolved_names(txs))
     try:
         new = cascade.prepare_llm(txs)
     except LLMError as e:
@@ -464,6 +496,8 @@ def main():
         LLM_CACHE.write_text(json.dumps({**cached, **new}, ensure_ascii=False, indent=1),
                              encoding="utf-8")
         print(f"Risposte salvate in {LLM_CACHE.name}: la prossima volta non si richiedono.\n")
+    # second pass: short names can now follow full names the LLM has just recognized
+    cascade.learn_twins(txs, remembered, cascade.resolved_names(txs))
     for t in txs:
         cascade.categorize(t)
 
