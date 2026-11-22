@@ -1,0 +1,7 @@
+# macOS / Python
+.DS_Store
+__pycache__/
+
+# file personali di prova (etichette con i negozi veri)
+prove/
+~$*

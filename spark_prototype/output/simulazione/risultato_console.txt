@@ -1,0 +1,97 @@
+══════════════════════════════════════════════════════════════════════════════
+PARTE 1 · LA CASCATA SU 1.000 UTENTI SINTETICI
+══════════════════════════════════════════════════════════════════════════════
+Quota di transazioni risolte a ogni livello (dal più economico al più costoso):
+
+Livello                       Luglio      Agosto   Settembre     Ottobre
+──────────────────────────────────────────────────────────────────────────────
+correzione utente              0.6%        0.9%        1.0%        1.1% 
+dizionario catene             32.2%       31.7%       32.1%       32.0% 
+cache esercenti               26.2%       27.0%       28.1%       28.2% 
+regole bonifici/SDD            4.2%        4.2%        4.2%        4.2% 
+MCC                           25.5%       25.8%       25.0%       25.1% 
+modello ML                    10.9%       10.5%        9.6%        9.4% 
+LLM (batch notturno)           0.4%        0.0%        0.1%        0.0% 
+──────────────────────────────────────────────────────────────────────────────
+Transazioni                   43.951      43.945      43.974      43.957
+Accuratezza                   98.6%       99.6%       99.8%       99.8% 
+Esercenti mandati a LLM          114          19          10           3
+Richieste LLM                     22          13           9           3
+
+Velocità: circa 363.573 transazioni al secondo su un normale processore, senza GPU.
+Il costo LLM è per esercente, non per transazione: da 114 esercenti nel primo mese a 3 nell'ultimo, a parità di utenti.
+Volume LLM stimato nei 4 mesi: ~70.500 token in ingresso e ~28.200 in uscita (50 esercenti per richiesta).
+Per il costo: moltiplica per il prezzo del modello scelto.
+
+Accuratezza per livello nell'ultimo mese:
+  correzione utente        100.0%
+  dizionario catene        100.0%
+  cache esercenti           99.6%
+  regole bonifici/SDD      100.0%
+  MCC                       99.8%
+  modello ML               100.0%
+  LLM (batch notturno)      66.7%
+
+Attenzione: dati sintetici. Le percentuali mostrano come funziona il meccanismo,
+non quanto renderebbe sui clienti veri: quelle vanno misurate nel pilota.
+
+══════════════════════════════════════════════════════════════════════════════
+PARTE 2 · GIULIA, L'UTENTE DELLA DASHBOARD (oggi è il 18 novembre 2026)
+══════════════════════════════════════════════════════════════════════════════
+Correzioni fatte da Giulia a ottobre:
+  Unterhofer: da «Altro» a «Shopping»
+
+01 · SALDO
+  Saldo del conto                    942,30 €
+  Spese fisse ancora da pagare      −596,97 €
+  Disponibile da spendere            345,33 €  (fino al 30/11, circa 26,56 € al giorno)
+
+02 · BUDGET DI NOVEMBRE (fino a oggi)
+  Spesa alimentare        124,60 € / 180,00 €
+  Ristoranti e bar         71,20 € / 90,00 €
+  Svago e uscite           92,40 € / 80,00 €  ← sforato
+  Trasporti                35,00 € / 40,00 €
+  Shopping                 18,90 € / 60,00 €
+  Altro                    12,00 € / 40,00 €
+  Totale                  354,10 € / 490,00 €
+
+  Un esempio per esercente a novembre, con il livello che l'ha categorizzato:
+  02/11 GLOVO*7KQ2MX MILANO               −8,38 €  Ristoranti e bar  [dizionario catene]
+  02/11 POS LOUNGE NORD SNC 4410 BZ      −24,15 €  Svago e uscite    [modello ML]
+  02/11 POS UNTERHOFER KG 7731 BZ        −18,90 €  Shopping          [correzione utente]
+  05/11 POS DESPAR 2231 BOLZANO          −19,53 €  Spesa alimentare  [dizionario catene]
+  07/11 POS COPISTERIA UNI 2201 BZ        −6,41 €  Altro             [modello ML]
+  09/11 POS PAN.ROSSI M. 0291 BZ         −19,15 €  Spesa alimentare  [modello ML]
+  10/11 POS ZONA 12 SRL BOLZANO          −14,50 €  Ristoranti e bar  [MCC]
+  10/11 POS CINEPLEXX 1102 BOLZANO       −19,43 €  Svago e uscite    [dizionario catene]
+  12/11 POS MPREIS 418 BOLZANO           −19,13 €  Spesa alimentare  [dizionario catene]
+  12/11 SASA BOLZANO BIGLIETTI 7781      −35,00 €  Trasporti         [dizionario catene]
+
+03 · SPESE FISSE E ABBONAMENTI (trovate da sole)
+  Netflix                           13,99 €  prossimo 22/11  ↑ +1,00 € al mese
+  Addebito diretto Alpenergie       42,00 €  prossimo 24/11 (importo variabile)
+  Spotify                           11,99 €  prossimo 26/11
+  Iliad Italia                       9,99 €  prossimo 28/11
+  Gym Dolomiti                      39,00 €  prossimo 30/11
+  Affitto Via Piave                480,00 €  prossimo 30/11
+  Entrata ricorrente: Bonifico Da Bianchi Marco Mantenimento 700,00 €, prossima 01/12
+
+04 · RISPARMIO DI FINE MESE (chiusura di ottobre)
+  Budget 490,00 €, speso 443,00 €, avanzato 47,00 €
+  Controllo di sicurezza: saldo 184,40 €, spese fisse prima della prossima entrata 0,00 €, margine 134,40 €
+  → 47,00 € spostati nel salvadanaio «Erasmus Valencia» (scelta predefinita, l'utente può dire no)
+  Regola «2 € per ogni consegna a domicilio»: 7 ordini a novembre → +14,00 €
+
+05 · MOMENTI (solo con consenso, ultimi 60 giorni)
+  06/10  Spesa potenzialmente detraibile
+         Sasa Biglietti 35,00 €: abbonamento al trasporto pubblico? Conserva la ricevuta per il 730.
+  22/10  Netflix: prezzo aumentato
+         +1,00 € al mese, 12,00 € in più all'anno (167,88 € l'anno in totale). Come cambiare piano o disdire.
+  30/10  Affitto da studente fuorisede
+         Potrebbe essere detraibile se rispetti i requisiti: verifica con un CAF.
+  10/11  Nuovo datore di lavoro / primo stipendio
+         Accredito da ALPINE TECH SRL. Se sei stato assunto da poco hai 60 giorni dall'assunzione per decidere sul fondo pensione (adesione automatica dal 1/7/2026): guida in 2 minuti.
+  12/11  Spesa potenzialmente detraibile
+         Sasa Biglietti 35,00 €: abbonamento al trasporto pubblico? Conserva la ricevuta per il 730.
+
+File salvati in /Users/rikilento/Desktop/spark/spark_prototype/output/simulazione/

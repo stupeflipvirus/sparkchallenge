@@ -1,0 +1,433 @@
+"""Run the Spark Money cascade on a real Revolut CSV export.
+
+    python run_real.py                  # reads the CSV in input/ (and input/etichette_compilate.xlsx if present)
+    python run_real.py altro.csv        # explicit CSV path
+    python run_real.py --labels file.xlsx   # explicit labels file
+    python run_real.py --llm claude     # real LLM for unknown shops
+
+Everything runs locally. With the default (no --llm claude) nothing leaves the computer.
+Without MCC codes or a bank-wide history the ML level is skipped: it only makes sense
+when trained on thousands of customers.
+"""
+import argparse
+import json
+import re
+from collections import Counter, defaultdict
+from datetime import date
+from pathlib import Path
+
+from real.brands import (BRANDS, BUDGET_CATEGORIES, CATEGORIES, NO_SUB, TAXONOMY, find_category,
+                         keyword, parse_answer)
+from real.revolut import load_revolut
+from spark import insights
+from spark.normalize import merchant_name
+
+HERE = Path(__file__).parent
+IN = HERE / "input"
+OUT = HERE / "output" / "reale"
+LABELS_DEFAULT = IN / "etichette_compilate.xlsx"
+MEMORY = OUT / "negozi_conosciuti.json"   # shop names placed by keywords, kept between runs
+L_USER, L_BRAND, L_WORD, L_RULE, L_LLM, L_UNK = LEVELS = [
+    "correzione utente", "dizionario catene", "parole chiave", "regole bonifici",
+    "LLM (1 volta per negozio)", "da verificare"]
+INVEST = re.compile(r"\b(SIM|INVEST\w*|BROKER|ETF|DIRECTA|FINECO|DEGIRO|TRADE REPUBLIC|SCALABLE)\b")
+RENT = re.compile(r"\b(AFFITTO|LOCAZIONE|CANONE)\b")
+DELIVERY = {"DELIVEROO", "GLOVO", "FOODINHO", "JUST EAT", "UBER EATS", "WOLT", "FOODORA"}
+
+
+def eur(x):
+    s = f"{abs(x):,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    return ("−" if x < 0 else "") + s + " €"
+
+
+def line(c="─", n=78):
+    print(c * n)
+
+
+class RealCascade:
+    def __init__(self, answers, llm=None):
+        self.brand_re = [(re.compile(r"\b" + re.escape(b) + r"\b"), b, c)
+                         for b, c in sorted(BRANDS.items(), key=lambda kv: -len(kv[0]))]
+        self.answers = {merchant_name(k): v for k, v in answers.items()}
+        self.llm = llm
+        self.personal = {}
+        self.asked = set()
+        self.twins = {}
+
+    def learn_twins(self, txs, remembered=()):
+        """Same shop, two names: 'ROSSI MARIO' and 'ROSSI MARIO TABACCHI', 'DA GINO' and
+        'PIZZERIA DA GINO'. A name the keywords can't place inherits the category of a
+        longer name, seen in the same statement, that contains all its words."""
+        names = {merchant_name(t.description) for t in txs if t.kind == "card"}
+        placed = {n: keyword(n) for n in names | set(remembered)
+                  if not self.brand(n)[1] and keyword(n)[0]}
+        self.known = sorted(placed)
+        for n in names:
+            if n in placed or self.brand(n)[1] or len(n.replace(" ", "")) < 5:
+                continue
+            words = set(n.split())
+            hits = {(m, s): other for other, (m, s, _w) in placed.items() if words < set(other.split())}
+            if len(hits) == 1:                 # only when all the twins agree
+                (main, sub), other = next(iter(hits.items()))
+                self.twins[n] = (main, sub, other)
+
+    def brand(self, name):
+        return next(((b, c) for rx, b, c in self.brand_re if rx.search(name)), (None, None))
+
+    def prepare_llm(self, txs):
+        """Nightly batch: shops not in the dictionary are sent once to the real model."""
+        if not self.llm:
+            return
+        todo = sorted({merchant_name(t.description) for t in txs if t.kind == "card"
+                       and not self.brand(merchant_name(t.description))[1]} - set(self.answers))
+        for i in range(0, len(todo), 50):
+            for name, cat in zip(todo[i:i + 50], self.llm.classify_batch([(n, "") for n in todo[i:i + 50]])):
+                self.answers[name] = cat
+
+    def categorize(self, tx):
+        """Sets tx.category (main), tx.sub (subcategory) and tx.level (who decided)."""
+        tx.sub = NO_SUB
+        if tx.amount > 0 or tx.kind == "refund":
+            tx.category, tx.sub, tx.level = "Entrate", "Entrate", "entrata"
+            return
+        key = merchant_name(tx.description) if tx.kind == "card" else tx.counterparty
+        tx.key = key
+        if key in self.personal:
+            tx.category, tx.level = self.personal[key], L_USER
+            # keep the automatic subcategory when the main category agrees with yours
+            auto = self.brand(key)[1] or keyword(key)[:2]
+            if auto and auto[0] == tx.category and auto[1]:
+                tx.sub = auto[1]
+        elif tx.kind == "fee":
+            tx.category, tx.sub, tx.level = "Abbonamenti", "Canone e commissioni", L_RULE
+        elif tx.kind == "transfer_out":
+            tx.level = L_RULE
+            if INVEST.search(key):
+                tx.category, tx.sub = "Risparmio e investimenti", "Investimenti"
+            elif RENT.search(key):
+                tx.category, tx.sub = "Casa e bollette", "Affitto"
+            else:
+                tx.category, tx.sub = "Trasferimenti", "Bonifici e ricariche"
+        else:
+            brand, cat = self.brand(key)
+            tx.brand = brand
+            main, sub, word = keyword(key)
+            if cat:
+                (tx.category, tx.sub), tx.level = cat, L_BRAND
+            elif main:
+                tx.category, tx.sub, tx.level = main, sub, L_WORD
+                tx.word = word
+            elif key in self.twins:
+                tx.category, tx.sub, other = self.twins[key]
+                tx.level, tx.word = L_WORD, f"= {other}"
+            else:
+                self.asked.add(key)
+                main, sub = parse_answer(self.answers.get(key))
+                if main:
+                    tx.category, tx.sub, tx.level = main, sub, L_LLM
+                else:
+                    tx.category, tx.level = "Da verificare", L_UNK
+
+
+# ---------------------------------------------------------------- reporting
+def report_cascade(txs, cascade):
+    out = [t for t in txs if t.amount < 0]
+    card = [t for t in out if t.kind == "card"]
+    line("═")
+    print(f"PARTE 1 · LA CASCATA SUI TUOI MOVIMENTI ({txs[0].day:%d/%m/%Y} – {txs[-1].day:%d/%m/%Y})")
+    line("═")
+    print(f"Uscite: {len(out)} (di cui {len(card)} pagamenti con carta in "
+          f"{len({t.key for t in card})} negozi diversi)\n")
+    by_level = Counter(t.level for t in out)
+    print(f"{'Livello':<28}{'transazioni':>12}{'quota':>8}")
+    for lv in LEVELS:
+        print(f"{lv:<28}{by_level[lv]:>12}{by_level[lv] / len(out):>8.1%}")
+    print(f"\nNegozi passati dal livello LLM: {len(cascade.asked)} (una volta sola ciascuno, "
+          "poi restano in cache)")
+    words = Counter((t.word, t.category, t.sub) for t in card if t.level == L_WORD)
+    if words:
+        print("\nParole chiave che hanno deciso da sole (la parola basta, il negozio no):")
+        for (w, main, sub), n in words.most_common(12):
+            print(f"  {w:<26} → {main} › {sub}  ({n} pagamenti)")
+    unk = Counter(t.description for t in card if t.level == L_UNK)
+    if unk:
+        print(f"\nDa verificare: {sum(unk.values())} pagamenti in {len(unk)} negozi. I più frequenti:")
+        for name, n in unk.most_common(8):
+            print(f"  {name:<34}{n:>4} volte")
+        print("  Sono negozi col solo nome del proprietario o una sigla: dal nome non si capisce.")
+        print("  Basta correggerli una volta e il sistema se li ricorda.")
+
+
+def report_money(txs):
+    today = txs[-1].day
+    balance = next(t.balance for t in reversed(txs) if t.balance is not None)
+    line("═")
+    print(f"PARTE 2 · LE FUNZIONI DELLA DASHBOARD SUI TUOI DATI (oggi: {today:%d/%m/%Y})")
+    line("═")
+
+    rec = insights.detect_recurring(txs)
+    print("SPESE FISSE ED ENTRATE RICORRENTI (trovate da sole)")
+    if not rec:
+        print("  nessuna")
+    for r in rec:
+        kind = "entrata" if r.direction == "entrata" else "uscita "
+        var = " (importo variabile, stima sulla mediana)" if r.variable else ""
+        print(f"  {kind}  {r.label[:34]:<34}{eur(r.expected):>11}  prossima {r.next_date:%d/%m}{var}")
+
+    sts = insights.safe_to_spend(balance, rec, today)
+    print("\nSALDO")
+    print(f"  Saldo del conto              {eur(balance):>12}")
+    print(f"  Spese fisse da pagare        {eur(-sts['due_total']):>12}  (prima della prossima entrata)")
+    print(f"  Disponibile da spendere      {eur(sts['safe']):>12}  fino al "
+          f"{sts['income_day'] - date.resolution:%d/%m} ({sts['days']} giorni, circa "
+          f"{eur(sts['per_day'])} al giorno)")
+
+    months = sorted({(t.day.year, t.day.month) for t in txs})
+    full = [m for m in months if m != (today.year, today.month) and m != months[0]]
+    if not full:          # less than a full month of data: average over what there is
+        full = months
+    spend = defaultdict(lambda: defaultdict(float))
+    for t in txs:
+        if t.amount < 0 and t.category not in ("Trasferimenti", "Risparmio e investimenti"):
+            spend[(t.day.year, t.day.month)][t.category] += -t.amount
+    print(f"\nSPESA MEDIA AL MESE PER CATEGORIA (su {len(full)} mesi completi)")
+    cats = BUDGET_CATEGORIES + ["Abbonamenti", "Casa e bollette", "Da verificare"]
+    avg = {c: sum(spend[m][c] for m in full) / len(full) for c in cats}
+    for c in sorted(cats, key=lambda c: -avg[c]):
+        if avg[c] > 0:
+            print(f"  {c:<22}{eur(avg[c]):>11}   questo mese finora {eur(spend[(today.year, today.month)][c]):>10}")
+    print(f"  {'Totale':<22}{eur(sum(avg.values())):>11}")
+    print("  Un budget di partenza sensato: queste medie, da limare dove vuoi risparmiare.")
+
+    tree = defaultdict(lambda: defaultdict(float))
+    for t in txs:
+        if t.amount < 0:
+            tree[t.category][t.sub] += -t.amount
+    print("\nSPESA TOTALE PER CATEGORIA E SOTTOCATEGORIA (tutto il periodo)")
+    for main in sorted(tree, key=lambda m: -sum(tree[m].values())):
+        print(f"  {main:<36}{eur(sum(tree[main].values())):>12}")
+        for sub, v in sorted(tree[main].items(), key=lambda kv: -kv[1]):
+            if sub != main and list(tree[main]) != [NO_SUB]:
+                print(f"     › {sub:<32}{eur(v):>12}")
+
+    print("\nRISPARMIO E REGOLE")
+    inv = sum(-t.amount for t in txs if t.category == "Risparmio e investimenti")
+    print(f"  Messi da parte negli investimenti nel periodo: {eur(inv)}")
+    orders = [t for t in txs if t.kind == "card" and getattr(t, "brand", None) in DELIVERY]
+    per_month = len(orders) / max(1, len(months))
+    pm = f"{per_month:.1f}".replace(".", ",")
+    print(f"  Ordini a domicilio: {len(orders)} in {len(months)} mesi (circa {pm} al mese, "
+          f"{eur(sum(-t.amount for t in orders))} in totale)")
+    print(f"  Con la regola «2 € nel salvadanaio per ogni consegna» avresti messo da parte "
+          f"{eur(2 * len(orders))}.")
+
+
+# ---------------------------------------------------------------- labeling
+def write_label_sheet(txs, path):
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill
+    from openpyxl.worksheet.datavalidation import DataValidation
+
+    card = [t for t in txs if t.kind == "card" and t.amount < 0]
+    shops = defaultdict(list)
+    for t in card:
+        shops[t.description].append(t)
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Etichette"
+    head = ["Negozio", "Pagamenti", "Totale €", "Prima volta", "Ultima volta", "Categoria giusta"]
+    ws.append(head)
+    for c in ws[1]:
+        c.font = Font(bold=True)
+    for name, items in sorted(shops.items(), key=lambda kv: -len(kv[1])):
+        ws.append([name, len(items), round(sum(-t.amount for t in items), 2),
+                   min(t.day for t in items).isoformat(), max(t.day for t in items).isoformat(), None])
+    n = ws.max_row
+    lists = wb.create_sheet("Categorie")
+    for i, c in enumerate(CATEGORIES, 1):
+        lists.cell(i, 1, c)
+    dv = DataValidation(type="list", formula1=f"=Categorie!$A$1:$A${len(CATEGORIES)}", allow_blank=True)
+    ws.add_data_validation(dv)
+    dv.add(f"F2:F{n}")
+    fill = PatternFill("solid", fgColor="FFF3E3")
+    for r in range(2, n + 1):
+        ws.cell(r, 6).fill = fill
+    for col, w in zip("ABCDEF", [40, 11, 11, 13, 13, 26]):
+        ws.column_dimensions[col].width = w
+    ws.freeze_panes = "A2"
+    guide = wb.create_sheet("Istruzioni", 0)
+    for row in [
+        ["Come compilare"],
+        ["Nel foglio 'Etichette', colonna F, scegli dal menu la categoria GIUSTA di ogni negozio."],
+        ["Bastano i negozi con 2 o più pagamenti (sono in cima): coprono quasi tutte le spese."],
+        ["Non serve essere perfetti: metti quella che useresti tu nella tua app."],
+        [""],
+        ["Linee guida"],
+        ["Bar, pub, locali dove bevi o mangi -> Ristoranti e bar. Discoteche, eventi, biglietti -> Svago e uscite."],
+        ["Tabaccherie, lotterie, scommesse -> Tabacchi e giochi. Autoscuola -> Altro."],
+        ["Palestra, drogheria (dm, Rossmann), barbiere, farmacia, integratori -> Benessere personale."],
+        ["Voli, bus, treni, monopattini, taxi -> Trasporti. Hotel e Booking -> Svago e uscite."],
+        [""],
+        ["La sottocategoria la deduce il sistema: qui basta la categoria principale."],
+        ["Poi salvalo come input/etichette_compilate.xlsx e rilancia: python run_real.py"],
+    ]:
+        guide.append(row)
+    guide["A1"].font = Font(bold=True, size=13)
+    guide["A6"].font = Font(bold=True)
+    guide.column_dimensions["A"].width = 110
+    wb.save(path)
+    return len(shops)
+
+
+def export_transactions(txs, labels, path):
+    """One row per movement: what the system decided and why, to check by hand."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Transazioni"
+    ws.append(["Data", "Tipo", "Descrizione", "Importo €", "Categoria del sistema", "Sottocategoria",
+               "Livello", "Tua etichetta", "Giusto?"])
+    for c in ws[1]:
+        c.font = Font(bold=True)
+    red = PatternFill("solid", fgColor="FDECEE")
+    for t in txs:
+        mine = labels.get(getattr(t, "key", None))
+        verdict = "" if not mine else ("sì" if t.category in mine else "NO")
+        ws.append([t.day, t.kind, t.description, t.amount, t.category, t.sub, t.level,
+                   " o ".join(mine) if mine else "", verdict])
+        if verdict == "NO" or t.level == "da verificare":
+            for c in ws[ws.max_row]:
+                c.fill = red
+    for col, w in zip("ABCDEFGHI", [12, 13, 38, 11, 24, 30, 26, 24, 9]):
+        ws.column_dimensions[col].width = w
+    ws.auto_filter.ref = ws.dimensions
+    ws.freeze_panes = "A2"
+    wb.save(path)
+
+
+def read_labels(path):
+    from openpyxl import load_workbook
+    ws = load_workbook(path)["Etichette"]
+    labels, notes = {}, {}
+    for name, *_rest, cat in ws.iter_rows(min_row=2, values_only=True):
+        if not name or not cat:
+            continue
+        # Accept free text too: "Ristoranti e bar - Svago e uscite" means either is fine,
+        # "Altro - Benessere personale" means Altro (plus a wish for a new category).
+        parts = [p.strip() for p in str(cat).split(" - ")]
+        valid = tuple(dict.fromkeys(c for c in (find_category(p, contains=True) for p in parts) if c))
+        if valid:
+            labels[merchant_name(str(name))] = valid
+            extra = [p for p in parts if p and not find_category(p)]
+            if extra:
+                notes[str(name)] = extra[0]
+    return labels, notes
+
+
+def evaluate(txs, labels, answers, notes=None, cascade_known=()):
+    all_card = [t for t in txs if t.kind == "card" and t.amount < 0]
+    card = [t for t in all_card if t.key in labels]
+    line("═")
+    print(f"PARTE 3 · QUANTO CI AZZECCA (su {len(card)} pagamenti di {len(labels)} negozi etichettati da te)")
+    line("═")
+    print(f"I negozi etichettati coprono {len(card)} pagamenti su {len(all_card)} "
+          f"({len(card) / len(all_card):.0%}).\n")
+    print("Il primo giorno, senza nessuna tua correzione:")
+    resolved = [t for t in card if t.level != L_UNK]
+    ok = [t for t in resolved if t.category in labels[t.key]]
+    print(f"  categorizzati da soli    {len(resolved) / len(card):>7.1%} dei pagamenti")
+    print(f"  di questi, giusti        {len(ok) / max(1, len(resolved)):>7.1%}")
+    print(f"  giusti sul totale        {len(ok) / len(card):>7.1%}")
+    for lv in LEVELS[1:]:
+        sub = [t for t in card if t.level == lv]
+        if sub and lv != L_UNK:
+            good = sum(t.category in labels[t.key] for t in sub)
+            print(f"    {lv:<28}{good}/{len(sub)} giusti ({good / len(sub):.0%})")
+    wrong = Counter((t.description, t.category, " o ".join(labels[t.key])) for t in resolved
+                    if t.category not in labels[t.key])
+    if wrong:
+        print("\n  Errori (negozio: sistema → tu):")
+        for (name, got, want), n in wrong.most_common(10):
+            print(f"    {name[:30]:<30} {got} → {want}  ({n} pagamenti)")
+
+    print("\nSe correggi ogni errore la prima volta che lo vedi, mese per mese:")
+    cas = RealCascade(answers)
+    cas.learn_twins(txs, cascade_known)
+    per_month = defaultdict(lambda: [0, 0, 0])   # total, right, corrections
+    for t in txs:
+        if t.kind != "card" or t.amount >= 0:
+            continue
+        cas.categorize(t)
+        if t.key not in labels:
+            continue
+        m = per_month[(t.day.year, t.day.month)]
+        m[0] += 1
+        if t.category in labels[t.key]:
+            m[1] += 1
+        else:
+            m[2] += 1
+            cas.personal[t.key] = labels[t.key][0]
+    print(f"  {'mese':<10}{'giusti':>9}{'correzioni':>12}")
+    for (y, mo), (tot, right, corr) in sorted(per_month.items()):
+        print(f"  {mo:02d}/{y:<7}{right / tot:>9.0%}{corr:>12}")
+    total_corr = sum(v[2] for v in per_month.values())
+    print(f"  In tutto {total_corr} correzioni in tutto il periodo.")
+    if notes:
+        print("\nCategorie che hai aggiunto a mano (idee per categorie personalizzabili):")
+        for name, note in notes.items():
+            print(f"  {name}: {note}")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("csv", nargs="?", help="export Revolut; default: l'unico .csv in input/")
+    ap.add_argument("--labels", help="default: input/etichette_compilate.xlsx se esiste")
+    ap.add_argument("--llm", choices=["risposte", "claude"], default="risposte")
+    args = ap.parse_args()
+    if not args.csv:
+        found = sorted(IN.glob("*.csv"))
+        if len(found) != 1:
+            ap.error(f"metti UN solo export Revolut .csv in {IN}/ (trovati: {len(found)}) "
+                     "oppure passa il percorso: python run_real.py file.csv")
+        args.csv = found[0]
+    if not args.labels and LABELS_DEFAULT.exists():
+        args.labels = LABELS_DEFAULT
+    print(f"Estratto: {args.csv}" + (f"\nEtichette: {args.labels}" if args.labels else ""))
+
+    txs, skipped = load_revolut(args.csv)
+    answers_file = IN / "llm_answers.json"        # personal: names of the shops you visit
+    answers = (json.loads(answers_file.read_text(encoding="utf-8"))["answers"]
+               if answers_file.exists() else {})
+    llm = None
+    if args.llm == "claude":
+        from spark.llm import ClaudeLLM
+        llm = ClaudeLLM()
+    cascade = RealCascade(answers, llm)
+    remembered = (json.loads(MEMORY.read_text(encoding="utf-8")) if MEMORY.exists() else [])
+    cascade.learn_twins(txs, remembered)
+    cascade.prepare_llm(txs)
+    for t in txs:
+        cascade.categorize(t)
+
+    print(f"Letti {len(txs)} movimenti ({skipped} annullati scartati).\n")
+    report_cascade(txs, cascade)
+    print()
+    report_money(txs)
+    OUT.mkdir(parents=True, exist_ok=True)
+    MEMORY.write_text(json.dumps(cascade.known, ensure_ascii=False, indent=1), encoding="utf-8")
+    labels, notes = read_labels(args.labels) if args.labels else ({}, {})
+    export_transactions(txs, labels, OUT / "transazioni_categorizzate.xlsx")
+    print(f"\nOgni transazione, con categoria e livello, è in {OUT / 'transazioni_categorizzate.xlsx'}")
+    if args.labels:
+        print()
+        evaluate(txs, labels, cascade.answers, notes, cascade.known)
+    else:
+        n = write_label_sheet(txs, OUT / "etichette.xlsx")
+        print(f"\nPer misurare l'accuratezza: compila {OUT / 'etichette.xlsx'} ({n} negozi), "
+              f"salvalo come {LABELS_DEFAULT} e rilancia.")
+
+
+if __name__ == "__main__":
+    main()
