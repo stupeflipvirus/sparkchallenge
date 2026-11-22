@@ -1,0 +1,11 @@
+# Necessarie
+numpy
+scipy
+scikit-learn
+matplotlib
+openpyxl
+certifi
+
+# Facoltative: solo per usare un LLM vero sui negozi sconosciuti
+google-genai
+anthropic

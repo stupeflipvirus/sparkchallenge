@@ -1,208 +1,298 @@
 # Spark Money · prototipo dell'algoritmo
 
-## Dove va cosa (guida rapida)
+Spark Money categorizza da sola le spese di un conto corrente e calcola i numeri della
+dashboard: saldo disponibile, spese fisse, budget per categoria, risparmio.
+
+Questo prototipo in Python fa due cose:
+
+| | Cosa fa | Dati |
+|---|---|---|
+| **Simulazione** (`run.py`) | mostra come si comporta l'algoritmo in una banca con 1.000 clienti e come calano i costi mese dopo mese | finti, generati dal codice |
+| **Analisi reale** (`run_real.py`) | applica l'algoritmo al tuo estratto conto Revolut e misura quanto ci azzecca | i tuoi movimenti, solo sul tuo computer |
+
+Tutte e due si usano dalla **dashboard**, una pagina web che gira in locale.
+
+---
+
+## Avvio rapido
+
+Serve Python 3.10 o più recente (provato con 3.13).
+
+```bash
+cd spark_prototype
+pip install -r requirements.txt
+python dashboard.py
+```
+
+Si apre `http://127.0.0.1:8765` nel browser. Da lì:
+
+1. **Carica i file**: trascina l'export CSV di Revolut nel primo riquadro.
+2. **Esegui**: premi «Analizza estratto». Facoltativo: attiva OpenStreetMap e/o un LLM per i
+   negozi che il sistema non riconosce.
+3. **Guarda i risultati**: spesa per categoria (clicca per le sottocategorie), chi ha deciso
+   ogni pagamento, uscite ed entrate per mese, negozi ancora da verificare, Excel da scaricare.
+
+La scheda «Simulazione» lancia `run.py` con il numero di utenti che scegli.
+Per chiudere la dashboard: `Ctrl+C` nel terminale.
+
+> Come esportare da Revolut: app › Conto › Estratto conto › formato Excel/CSV, periodo a scelta.
+
+---
+
+## Dove vanno i file
 
 ```
 spark_prototype/
-├── input/                  ← I TUOI FILE VANNO QUI (vedi input/LEGGIMI.txt)
-│   ├── estratto_revolut.csv       obbligatorio: export CSV di Revolut (uno solo)
-│   ├── etichette_compilate.xlsx   opzionale: per misurare l'accuratezza
-│   └── llm_answers.json           opzionale: risposte LLM per negozi sconosciuti
-├── output/                 ← generato dagli script, non toccare a mano
-│   ├── simulazione/               risultati di run.py (dati finti)
-│   └── reale/                     risultati di run_real.py (DATI PERSONALI)
-├── dashboard.py            ← interfaccia grafica: python dashboard.py
-├── dashboard.html          pagina della dashboard
-├── .env                    ← la tua chiave API (non va su git, vedi .env.example)
-├── run.py                  simulazione con 1.000 utenti finti
-├── run_real.py             analisi del tuo estratto conto
-├── spark/                  codice dell'algoritmo (cascata, regole, grafico)
-└── real/                   lettore CSV Revolut + dizionario marchi
+├── input/                     ← I TUOI FILE (vedi input/LEGGIMI.txt)
+│   ├── <export Revolut>.csv          obbligatorio, uno solo
+│   ├── etichette_compilate.xlsx      facoltativo, per misurare l'accuratezza
+│   ├── llm_answers.json              facoltativo, categorie scritte da te per negozi sconosciuti
+│   └── archivio/                     i CSV vecchi, spostati qui dalla dashboard
+├── output/                    ← lo scrivono gli script, non serve toccarlo
+│   ├── simulazione/                  risultati di run.py (dati finti)
+│   └── reale/                        risultati di run_real.py (DATI PERSONALI)
+├── .env                       ← chiavi API e impostazioni (creato da te o dalla dashboard)
+├── .env.example                      modello del .env
+├── dashboard.py / .html       interfaccia grafica
+├── run.py                     simulazione
+├── run_real.py                analisi dell'estratto conto
+├── spark/                     cuore dell'algoritmo (cascata, regole, LLM, impostazioni)
+└── real/                      parte per i dati veri (lettore Revolut, categorie, OpenStreetMap)
 ```
 
-**Il modo più semplice: la dashboard.**
+`input/`, `output/reale/` e `.env` sono nel `.gitignore`: **non finiscono mai su GitHub.**
 
-```bash
-python dashboard.py      # si apre http://127.0.0.1:8765 nel browser
-```
-
-Carichi i file trascinandoli, premi un bottone, vedi i risultati e scarichi gli Excel.
-Gira solo sul tuo computer (ascolta su 127.0.0.1). Per chiuderla: Ctrl+C nel terminale.
-
-Stesso flusso da terminale:
-1. Copia l'export Revolut in `input/` → `python run_real.py`
-2. Apri `output/reale/etichette.xlsx`, compila la colonna F, salvalo come
-   `input/etichette_compilate.xlsx`
-3. Rilancia `python run_real.py`: trova le etichette da solo e stampa l'accuratezza.
-
-
-Prototipo in Python della categorizzazione automatica delle transazioni e dei numeri
-della dashboard (saldo disponibile, budget, spese fisse, risparmio, momenti).
-Tutti i dati sono **sintetici**: niente dati di clienti veri.
-
-## Come si avvia
-
-```bash
-pip install numpy scipy scikit-learn matplotlib
-python run.py                  # 1.000 utenti finti, 4 mesi, circa 5 secondi
-python run.py --users 3000     # simulazione più grande
-```
-
-Risultati in `output/simulazione/`:
-- `risultato_console.txt` il report completo
-- `cascata.png` il grafico per il documento
-- `simulazione_mensile.csv` i numeri mese per mese
-- `giulia_transazioni.csv` le transazioni dell'utente della dashboard, con categoria e livello
+---
 
 ## L'idea: una cascata, dal livello più economico al più costoso
 
-Ogni transazione si ferma al primo livello che sa rispondere:
+Ogni transazione si ferma al primo livello che sa rispondere. I livelli gratuiti risolvono
+quasi tutto; il modello a pagamento vede solo quello che resta, una volta per negozio.
+
+### Nella simulazione (come sarebbe in banca)
 
 | # | Livello | Come funziona | Costo |
-|---|---------|---------------|-------|
-| 1 | Correzione utente | L'utente ha già corretto quell'esercente | zero |
-| 2 | Dizionario catene | Lista curata di marchi (Despar, Netflix, Glovo...) | zero |
-| 3 | Cache esercenti | Esercenti già risolti una volta, per tutti i clienti | zero |
-| 4 | Regole bonifici/SDD | Causale (AFFITTO...) e creditore dell'addebito diretto | zero |
-| 5 | MCC | Codice categoria del circuito, quando non è ambiguo | zero |
-| 6 | Modello ML | Regressione logistica su n-grammi del nome + MCC | millisecondi di CPU |
-| 7 | LLM, di notte | Solo esercenti che nessuno ha saputo risolvere | a pagamento, ma una volta per esercente |
+|---|---|---|---|
+| 1 | Correzione utente | l'utente ha già corretto quell'esercente | zero |
+| 2 | Dizionario catene | lista curata di marchi (Despar, Netflix, Glovo...) | zero |
+| 3 | Cache esercenti | esercenti già risolti una volta, per tutti i clienti | zero |
+| 4 | Regole bonifici/SDD | causale (AFFITTO...) e creditore dell'addebito diretto | zero |
+| 5 | MCC | codice categoria del circuito, quando non è ambiguo | zero |
+| 6 | Modello ML | regressione logistica su n-grammi del nome + MCC | millisecondi di CPU |
+| 7 | LLM, di notte | solo esercenti che nessuno ha saputo risolvere | a pagamento, una volta per esercente |
 
 Tre scelte tengono bassi i costi:
 
-1. **Il costo è per esercente, non per transazione.** Il risultato dell'LLM finisce nella
-   cache e vale per tutti i clienti. Nella simulazione triplicare gli utenti (da 1.000 a 3.000)
-   non cambia quasi il numero di esercenti mandati all'LLM (114 contro 119 nel primo mese),
-   e il numero scende quasi a zero dopo pochi mesi.
+1. **Il costo è per esercente, non per transazione.** La risposta dell'LLM finisce in cache e
+   vale per tutti i clienti. Triplicando gli utenti (da 1.000 a 3.000) gli esercenti mandati
+   all'LLM restano quasi gli stessi (114 contro 119 nel primo mese) e dopo pochi mesi scendono
+   quasi a zero.
 2. **A lotti, di notte.** Una richiesta classifica 50 esercenti. Nessuno si accorge se una spesa
    strana viene categorizzata qualche ora dopo.
-3. **Il modello impara gratis.** Le correzioni degli utenti diventano regole personali; quando
+3. **Il sistema impara gratis.** Le correzioni degli utenti diventano regole personali; quando
    3 utenti correggono lo stesso esercente allo stesso modo, la correzione vale per tutti.
-   Il modello ML si riaddestra ogni mese su tutto quello che è stato risolto.
+   Il modello ML si riaddestra ogni mese.
 
-Le cose che non hanno bisogno di ML restano regole semplici: spese ricorrenti (stesso
-destinatario, circa ogni 30 giorni, importo simile, almeno 3 volte), aumento degli abbonamenti
-(ultimo importo contro la mediana dei precedenti), saldo disponibile (saldo meno spese fisse
-attese prima della prossima entrata), risparmio di fine mese (avanzo del budget, mai più di
-quanto si può spostare in sicurezza).
+### Sul tuo estratto conto
+
+Un estratto Revolut ha meno informazioni di una banca: niente codice MCC, niente storico di
+altri clienti. Per questo MCC e modello ML non ci sono, e al loro posto ci sono altri livelli:
+
+| # | Livello | Esempio | Costo |
+|---|---|---|---|
+| 1 | Correzione utente | per te Sisal è «Svago», non «Scommesse» | zero |
+| 2 | Dizionario catene | DM DROGERIE → Benessere personale › Drogheria e cosmesi | zero |
+| 3 | Parole chiave | un nome con TABACCHERIA, TABACCHI o ESTANCO è per forza una tabaccheria; lo stesso per FARMACIA, PIZZERIA, GELATERIA, PANIFICIO, GYM, BARBERSHOP... in italiano, tedesco e spagnolo | zero |
+| 3b | Negozio gemello | «Rossi Mario» è lo stesso negozio di «ROSSI MARIO TABACCHI» | zero |
+| 4 | OpenStreetMap | il nome compare sulla mappa come `amenity=bar` → Ristoranti e bar | zero, facoltativo |
+| 5 | Regole bonifici | affitto, investimenti, bonifici a persone | zero |
+| 6 | LLM | Gemini o Claude, solo per i negozi rimasti | centesimi, facoltativo |
+| | Da verificare | quello che nessuno ha saputo dire | |
+
+Le parole chiave valgono in ordine: «BAR TABACCHI» è una tabaccheria, «GELATERIA BAR» una
+gelateria, «SUSHIBAR» un ristorante. I nomi riconosciuti vengono ricordati in
+`output/reale/negozi_conosciuti.json`, così i gemelli funzionano anche sugli estratti successivi.
+
+Risultato su un estratto reale di 14 mesi (584 pagamenti con carta), senza LLM:
+**84% categorizzato da solo, 95% di questi giusto**. Le parole chiave da sole hanno azzeccato
+151 pagamenti su 151.
+
+---
+
+## Categorie e sottocategorie
+
+Ogni movimento ha una categoria principale e una sottocategoria. L'elenco completo, le catene e
+le parole chiave sono in `real/brands.py`.
+
+| Categoria | Sottocategorie |
+|---|---|
+| Spesa alimentare | Supermercato, Alimentari e minimarket, Panetteria e pasticceria, Macelleria e gastronomia, Mercato |
+| Ristoranti e bar | Bar e caffè, Ristorante e pizzeria, Fast food e street food, Consegne a domicilio, Gelateria, Pub e cocktail bar |
+| Svago e uscite | Discoteche e serate, Biglietti ed eventi, Cinema, musei e spettacoli, Viaggi e alloggi, Videogiochi |
+| Trasporti | Mezzi pubblici, Treni e bus, Voli, Taxi e ride sharing, Bici e monopattini, Carburante, Parcheggi e pedaggi |
+| Shopping | Abbigliamento e scarpe, Online e marketplace, Usato, Elettronica, Casa e fai da te, Articoli sportivi, Libri e giornali, Altri negozi |
+| Benessere personale | Palestra e sport, Drogheria e cosmesi, Barbiere ed estetica, Farmacia, Integratori, Ottica |
+| Tabacchi e giochi | Tabaccheria, Scommesse e lotterie |
+| Abbonamenti | Streaming video, Musica, Telefonia, Cloud e software, Canone e commissioni |
+| Casa e bollette | Affitto, Bollette |
+| Trasferimenti | Bonifici e ricariche |
+| Risparmio e investimenti | Investimenti |
+| Altro | Autoscuola e pratiche auto, Servizi |
+
+---
+
+## Misurare l'accuratezza
+
+1. Dopo il primo giro, apri `output/reale/etichette.xlsx` (si scarica anche dalla dashboard).
+2. Nella colonna F scegli dal menu la categoria giusta di ogni negozio. Bastano quelli con più
+   pagamenti, sono in cima.
+3. Salvalo come `input/etichette_compilate.xlsx` (o caricalo nel secondo riquadro della dashboard).
+4. Rilancia: il report dice quanti pagamenti categorizza da solo, quanti giusti, per livello,
+   quali errori fa e quante correzioni servirebbero mese per mese.
+
+---
+
+## Negozi sconosciuti: OpenStreetMap (gratis, senza chiave)
+
+Attiva «Cerca i negozi sconosciuti su OpenStreetMap» nella dashboard, o da terminale
+`python run_real.py --osm`.
+
+- Scarica **una volta** l'elenco pubblico di bar, ristoranti, negozi, palestre... delle città in
+  `OSM_CITIES` (nel `.env` o dal campo nella dashboard, default `Alto Adige`) e lo tiene in
+  `output/reale/osm/` per 30 giorni.
+- Il confronto con i tuoi movimenti avviene **sul tuo computer**: a OpenStreetMap arriva solo il
+  nome della città.
+- Abbina solo nomi identici («Da Gino» = «Da Gino») o che iniziano uguale («Weinstube» =
+  «Weinstubenhaus»), e solo se tutti i locali con quel nome sono dello stesso tipo. Niente
+  somiglianze vaghe: «Rossis» non è «Rossi».
+- Aiuta poco sui pagamenti POS intestati alla ragione sociale, che sulla mappa non c'è.
+- I server gratuiti a volte sono occupati: una città che va in timeout (succede con Milano)
+  viene saltata con un avviso. Riprova più tardi.
+
+## Negozi sconosciuti: LLM (Gemini o Claude, facoltativo)
+
+1. Crea una chiave: Gemini su https://aistudio.google.com/apikey, oppure Anthropic.
+2. Nella dashboard scegli il provider, incolla la chiave e premi «Salva chiave».
+   In alternativa copia `.env.example` come `.env` e compilalo.
+3. Attiva «Usa un LLM per i negozi che non riconosce» e premi Analizza.
+   Da terminale: `python run_real.py --llm gemini` (oppure `claude`, o `auto` = quello del `.env`).
+
+Come funziona:
+
+- vengono inviati **solo i nomi** dei negozi che nessun livello gratuito ha riconosciuto,
+  50 per richiesta. Niente importi, IBAN o nomi di persone;
+- la risposta è vincolata da uno schema JSON: può essere solo una delle sottocategorie oppure
+  «NON SO» quando dal nome non si capisce (meglio nessuna risposta che una sbagliata);
+- le risposte restano in `output/reale/risposte_llm_cache.json`: un negozio non si paga due
+  volte. Le tue risposte in `input/llm_answers.json` hanno sempre la precedenza.
+
+| Provider | Modello di default | Variabile per cambiarlo |
+|---|---|---|
+| Google Gemini | `gemini-3.5-flash-lite` (economico, ragionamento basso) | `GEMINI_MODEL` |
+| Anthropic Claude | `claude-opus-5-5` | `SPARK_LLM_MODEL` |
+
+Attenzione: nel piano gratuito di Gemini, Google può usare i dati inviati per migliorare i suoi
+prodotti. Con la fatturazione attiva no.
+
+`llm_answers.json` scritto a mano ha questa forma:
+
+```json
+{"answers": {"DA GINO": "Ristoranti e bar > Ristorante e pizzeria", "ROSSI": "Shopping"}}
+```
+
+---
 
 ## Privacy
 
-- All'LLM arrivano solo **nome dell'esercente e MCC**: nessun nome di cliente, IBAN o importo.
-- Le farmacie (MCC 5912) non hanno una categoria dettagliata: sono dati sanitari.
-- I "momenti" partono solo con consenso esplicito (`moments_opt_in`).
+- Tutto gira in locale. La dashboard ascolta solo su `127.0.0.1`, quindi non è raggiungibile da
+  altri computer.
+- Senza OpenStreetMap e senza LLM non esce niente dal computer.
+- Con OpenStreetMap esce solo il nome della città. Con l'LLM escono solo i nomi dei negozi
+  sconosciuti.
+- `input/`, `output/reale/` e `.env` contengono dati personali o chiavi: non vanno condivisi né
+  allegati. Nei documenti della challenge vanno solo risultati aggregati.
+- Nel modello per la banca: le farmacie (MCC 5912) restano senza dettaglio perché sono dati
+  sanitari, e i «momenti» partono solo con consenso esplicito (`moments_opt_in`).
 
 ## Cosa è vero e cosa è simulato
 
-- **Vero:** il codice della cascata, delle regole e dei calcoli. Gira così com'è.
-- **Simulato:** clienti, esercenti e transazioni. Anche l'LLM, di default, è un sostituto offline
-  (`MockLLM`) che imita conoscenze generali sui nomi dei negozi.
-- **Le percentuali di accuratezza non valgono come risultato.** Sono alte perché i dati
-  finti sono più puliti di quelli veri. Il prototipo dimostra il meccanismo e l'andamento dei
-  costi; l'accuratezza reale va misurata in un pilota con transazioni anonimizzate della banca.
+- **Vero:** il codice della cascata, delle regole e dei calcoli, e l'analisi del tuo estratto.
+- **Simulato:** clienti, esercenti e transazioni di `run.py`. Anche l'LLM della simulazione, di
+  default, è un sostituto offline (`MockLLM`).
+- **Le percentuali della simulazione non valgono come risultato:** sono alte perché i dati finti
+  sono più puliti di quelli veri. L'accuratezza reale si misura sull'estratto con le etichette, e
+  in banca con un pilota su transazioni anonimizzate. In banca si userebbe un modello ospitato
+  in UE o installato in casa.
 
-## Provarlo sui propri movimenti (export Revolut)
+---
+
+## Da terminale
 
 ```bash
-python run_real.py          # legge il .csv che trova in input/
+# Simulazione
+python run.py                      # 1.000 utenti finti, 4 mesi, circa 5 secondi
+python run.py --users 3000         # più grande
+python run.py --llm gemini         # LLM vero: molte richieste, usalo solo se serve
+
+# Analisi reale
+python run_real.py                 # usa il CSV in input/ e, se c'è, input/etichette_compilate.xlsx
+python run_real.py altro.csv       # un CSV in un altro posto
+python run_real.py --osm           # + OpenStreetMap
+python run_real.py --llm gemini    # + LLM (gemini | claude | auto)
+python run_real.py --labels file.xlsx
 ```
 
-Legge l'export CSV di Revolut, categorizza ogni uscita e calcola spese fisse, entrate
-ricorrenti, saldo disponibile, spesa media per categoria e ordini a domicilio. Gira tutto in
-locale: con l'opzione di default non esce niente dal computer.
+Risultati della simulazione in `output/simulazione/`: `risultato_console.txt` (report),
+`cascata.png` (grafico), `simulazione_mensile.csv` (numeri per mese), `giulia_transazioni.csv`
+(i movimenti di Giulia, l'utente della dashboard).
 
-Differenze rispetto alla simulazione, perché un estratto conto ha meno dati di una banca:
-- niente MCC e niente codice del negozio, quindi il livello MCC non c'è;
-- niente modello ML: con i dati di una persona sola non ha da cosa imparare;
-- il livello LLM usa le risposte in `input/llm_answers.json`, date guardando **solo il
-  nome** del negozio (o il modello vero con `--llm claude`). Senza quel file, i negozi fuori
-  dal dizionario restano «da verificare».
+Risultati dell'analisi reale in `output/reale/`: `transazioni_categorizzate.xlsx` (ogni movimento
+con categoria, sottocategoria e livello), `etichette.xlsx` (da compilare).
 
-Per misurare l'accuratezza: compila `output/reale/etichette.xlsx` (colonna F, dal menu) con la
-categoria giusta di ogni negozio, salvalo come `input/etichette_compilate.xlsx` e rilancia
-`python run_real.py`.
-Ti dice quanti pagamenti categorizza da solo, quanti giusti, per livello, e quante correzioni
-servirebbero mese per mese.
+### Impostazioni nel `.env`
 
-**`input/` e `output/reale/` contengono dati personali: non condividetela e non mettetela negli allegati.**
-Nei documenti della challenge vanno solo i risultati aggregati.
+| Variabile | A cosa serve | Default |
+|---|---|---|
+| `LLM_PROVIDER` | `gemini` o `claude` | quello con la chiave |
+| `GEMINI_API_KEY` | chiave Google Gemini | |
+| `ANTHROPIC_API_KEY` | chiave Anthropic | |
+| `GEMINI_MODEL` | modello Gemini | `gemini-3.5-flash-lite` |
+| `SPARK_LLM_MODEL` | modello Claude | `claude-opus-5-5` |
+| `OSM_CITIES` | città per OpenStreetMap, separate da virgola | `Alto Adige` |
 
-## Categorie e sottocategorie (dati veri)
+---
 
-Ogni movimento ha una categoria principale e una sottocategoria, per esempio
-Benessere personale › Palestra e sport, Drogheria e cosmesi, Barbiere ed estetica,
-Farmacia, Integratori. L'elenco completo è in `real/brands.py` (`TAXONOMY`).
-
-La cascata sui dati veri:
-
-| # | Livello | Esempio |
-|---|---------|---------|
-| 1 | Correzione utente | hai detto che Sisal per te è Svago |
-| 2 | Dizionario catene | DM DROGERIE → Benessere personale › Drogheria |
-| 3 | Parole chiave | qualsiasi nome con TABACCHERIA/TABACCHI/ESTANCO → Tabacchi › Tabaccheria; FARMACIA, PIZZERIA, GELATERIA, PANIFICIO, GYM, BARBERSHOP... anche in tedesco e spagnolo |
-| 3b | Negozio gemello | «Rossi Mario» = «ROSSI MARIO TABACCHI» → stessa categoria |
-| 4 | Regole bonifici | affitto, investimenti, bonifici |
-| 5 | LLM | `input/llm_answers.json`, accetta "Categoria" o "Categoria > Sottocategoria" |
-
-Le parole chiave valgono in ordine: «BAR TABACCHI» è una tabaccheria, «GELATERIA BAR» una
-gelateria. I nomi riconosciuti vengono ricordati in `output/reale/negozi_conosciuti.json`,
-così i gemelli funzionano anche su estratti successivi.
-
-## OpenStreetMap: negozi sconosciuti senza API e senza chiave
-
-`python run_real.py --osm` (o l'interruttore nella dashboard) scarica una volta da
-OpenStreetMap l'elenco pubblico di bar, ristoranti, negozi, palestre... delle città in
-`OSM_CITIES` (nel `.env`, default `Alto Adige`) e lo salva in `output/reale/osm/` per 30 giorni.
-Poi confronta i nomi del tuo estratto con quella lista **sul tuo computer**: a OpenStreetMap
-arriva solo il nome della città.
-
-- Abbina solo nomi identici («Da Gino» = «Da Gino») o che iniziano uguale («Weinstube» = «Weinstubenhaus»),
-  e solo se tutti i locali con quel nome sono dello stesso tipo. Niente somiglianze vaghe:
-  «Rossis» non è «Rossi».
-- Il tipo di locale (`shop=tobacco`, `amenity=bar`...) diventa categoria e sottocategoria
-  (tabella in `real/osm.py`).
-- Viene dopo dizionario e parole chiave e prima dell'LLM: quello che trova OSM non si paga.
-- Città molto grandi (Milano) a volte vanno in timeout sui server gratuiti: vengono saltate
-  con un avviso, riprova più tardi.
-
-## Usare un LLM per i negozi sconosciuti (opzionale): Gemini o Claude
-
-1. `pip install google-genai` (per Gemini) oppure `pip install anthropic` (per Claude)
-2. Chiave: nella dashboard scegli il provider, incolla la chiave e «Salva chiave».
-   Oppure copia `.env.example` come `.env` e compilalo. Il `.env` resta solo sul tuo computer.
-   Chiave Gemini: https://aistudio.google.com/apikey
-3. Dashboard: attiva «Usa un LLM per i negozi che non riconosce» e premi Analizza.
-   Da terminale: `python run_real.py --llm gemini` (o `claude`, o `auto` = quello del `.env`).
-
-Modelli di default: `gemini-3.5-flash-lite` (economico, ragionamento basso) e
-`claude-opus-5-5`. Si cambiano con `GEMINI_MODEL` e `SPARK_LLM_MODEL` nel `.env`.
-
-Come funziona:
-- arrivano ad Anthropic **solo i nomi** dei negozi che dizionario, parole chiave e gemelli non
-  hanno riconosciuto, 50 per richiesta. Niente importi, IBAN o nomi di clienti;
-- la risposta è vincolata da uno schema JSON: può essere solo una delle sottocategorie
-  («Ristoranti e bar > Bar e caffè»...) oppure «NON SO», se dal nome non si capisce;
-- le risposte finiscono in `output/reale/risposte_llm_cache.json`: un negozio non viene mai
-  chiesto due volte. Le tue risposte in `input/llm_answers.json` hanno sempre la precedenza;
-- modello di default `claude-opus-5-5`, cambiabile con `SPARK_LLM_MODEL` nel `.env`.
-
-Anche `python run.py --llm claude` usa il modello vero sulla simulazione, ma con migliaia di
-esercenti finti fa molte richieste: meglio non lanciarlo senza motivo.
-In banca si userebbe un modello ospitato in UE o installato in casa.
-
-## Struttura
+## Struttura del codice
 
 ```
 run.py                 simulazione + demo di Giulia + report
-spark/config.py        categorie, tabelle MCC, soglie
+run_real.py            analisi dell'export Revolut: cascata, report, Excel, accuratezza
+dashboard.py           server locale della dashboard (solo libreria standard)
+dashboard.html         la pagina della dashboard
+
+spark/config.py        categorie, tabelle MCC, soglie della simulazione
 spark/normalize.py     "POS PAN.ROSSI M. 0291 BZ" -> "PAN ROSSI"
-spark/categorizer.py   la cascata
-spark/llm.py           LLM finto (default) e LLM vero (opzionale)
+spark/categorizer.py   la cascata della simulazione
+spark/llm.py           LLM finto (MockLLM), Gemini e Claude
+spark/env.py           lettura e scrittura del .env
 spark/insights.py      spese ricorrenti, saldo disponibile, budget, risparmio, momenti
 spark/synthetic.py     generatore di esercenti e transazioni finte
 spark/demo_user.py     Giulia, con gli stessi numeri della dashboard
-spark/chart.py         il grafico
-run_real.py            analisi dell'export Revolut
-real/revolut.py        lettore del CSV Revolut
-real/brands.py         dizionario dei marchi e categorie per i dati veri
+spark/chart.py         il grafico della cascata
+
+real/revolut.py        lettore del CSV Revolut (italiano o inglese, virgola o punto e virgola)
+real/brands.py         categorie e sottocategorie, dizionario catene, parole chiave
+real/osm.py            download e confronto con OpenStreetMap
 ```
+
+## Problemi comuni
+
+| Messaggio | Cosa fare |
+|---|---|
+| «metti UN solo export Revolut .csv in input/» | lascia un solo CSV in `input/`; la dashboard sposta i vecchi in `input/archivio/` |
+| «Non riconosco il formato del CSV» | il file non è un export Revolut: altre banche hanno colonne diverse |
+| «Mancano librerie Python» nella dashboard | `pip install -r requirements.txt` |
+| «La porta 8765 è occupata» | la dashboard è già aperta: vai su http://127.0.0.1:8765 |
+| «La chiave ... non è valida» | ricontrolla la chiave nel `.env` o salvala di nuovo dalla dashboard |
+| OpenStreetMap: «nessun server Overpass ha risposto» | i server gratuiti sono occupati, riprova tra qualche minuto |
+| `CERTIFICATE_VERIFY_FAILED` | Python di python.org su Mac: `pip install certifi` (già in requirements) |
