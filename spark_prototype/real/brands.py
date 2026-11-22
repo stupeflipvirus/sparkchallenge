@@ -150,7 +150,7 @@ BRANDS = {b: (main, sub) for main, subs in _BRANDS.items()
 # "SUSHIBAR" a restaurant, "DISCO PUB" a club.
 _KEYWORDS = [
     ("Tabacchi e giochi", "Tabaccheria",
-     r"TABACCH\w*|TABAK\w*|TRAFIK|ESTANCO|TABACOS?|TOBACCO\w*"),
+     r"TABACCH\w*|TABAK\w*|TRAFIK|ESTANCO|TABACOS?|TOBACCO\w*|DOH ?A?NYBOLT|TRAFIKA"),
     ("Tabacchi e giochi", "Scommesse e lotterie",
      r"SCOMMESS\w*|BETTING|LOTTERIA|LOTTO|RICEVITORIA|CASINO|SALA GIOCHI"),
     ("Benessere personale", "Farmacia",
@@ -158,7 +158,8 @@ _KEYWORDS = [
     ("Benessere personale", "Barbiere ed estetica",
      r"BARBER\w*|BARBIERE|PARRUCCH\w*|FRISEUR\w*|PELUQUER\w*|HAIR\w*|ESTETICA|BEAUTY|NAILS?"),
     ("Benessere personale", "Palestra e sport",
-     r"PALESTRA|GYM\w*|FITNESS|CROSSFIT|PISCINA|SCHWIMMBAD|YOGA|PILATES|BOXE"),
+     r"PALESTRA|GYM\w*|FITNESS|CROSSFIT|PISCINA|SCHWIMMBAD|YOGA|PILATES|BOXE|"
+     r"ASD|ASV|POLISPORTIVA|SPORTVEREIN|SPORTCLUB|CLUB DEPORTIVO|SPORTING CLUB"),
     ("Benessere personale", "Drogheria e cosmesi",
      r"DROGERIE|DROGHERIA|PROFUMERIA|PARFUMERIE|COSMETIC\w*|ERBORISTERIA"),
     ("Benessere personale", "Ottica", r"OTTICA|OPTIK\w*|OPTICA"),

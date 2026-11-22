@@ -126,12 +126,12 @@ etichettati a mano), senza LLM:
 | Livelli attivi | Categorizzati da soli | Di questi, giusti | Giusti sul totale | Correzioni in 14 mesi |
 |---|---|---|---|---|
 | Dizionario catene e regole | 49% | 100% | 49% | 24 |
-| + parole chiave | 66% | 100% | 66% | 11 |
-| + nome simile | 84% | 100% | 84% | 9 |
-| + OpenStreetMap | 85% | 100% | 85% | 8 |
+| + parole chiave | 67% | 100% | 67% | 10 |
+| + nome simile | 85% | 100% | 85% | 8 |
+| + OpenStreetMap | 86% | 100% | 86% | 7 |
 
 Con il codice MCC (simulato sui negozi rimasti, con il codice che avrebbero con buona
-probabilità) si arriva a **97% giusti sul totale e 4 correzioni**: vedi sotto.
+probabilità) si arriva a **98% giusti sul totale e 3 correzioni**, con MCC e LLM al 99%: vedi sotto.
 
 Tutti questi livelli sono gratuiti, e nessuno ha sbagliato: ogni pagamento categorizzato in
 automatico corrisponde all'etichetta. Quello che manca al 100% è «da verificare»: negozi con
@@ -189,10 +189,10 @@ L'export di Revolut non contiene l'MCC, ma altri export sì. Se il CSV ha una co
 Senza la colonna non cambia niente: il livello viene saltato.
 
 Prova con MCC plausibili assegnati ai negozi rimasti da verificare: i giusti sul totale passano
-dall'84% al 97%, le correzioni da 9 a 4; con MCC e LLM (gpt-oss-120b su Groq) al **98,6%**,
-con tutti i pagamenti categorizzati. Il livello MCC da solo ha azzeccato 55 pagamenti su 61; gli
-errori sono un bar registrato come 5813 che per l'utente era «Svago», e una tabaccheria estera
-che l'utente aveva messo in «Altro». È una stima: con gli MCC veri va rimisurato.
+dall'85% al 98%, le correzioni da 8 a 3; con MCC e LLM (gpt-oss-120b su Groq) al **99%**,
+con tutti i pagamenti categorizzati. L'unico errore rimasto viene da un codice inventato per
+la prova: un'associazione sportiva a cui era stato dato 5813 (bar) invece del più probabile
+7997 (club sportivi). È una stima: con gli MCC veri va rimisurato.
 
 ## Misurare l'accuratezza
 
