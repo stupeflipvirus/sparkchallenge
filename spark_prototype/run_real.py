@@ -18,7 +18,7 @@ from datetime import date
 from pathlib import Path
 
 from real.brands import (BRANDS, BUDGET_CATEGORIES, CATEGORIES, NO_SUB, TAXONOMY, find_category,
-                         keyword, parse_answer)
+                         keyword, parse_answer, MCC)
 from real.revolut import load_revolut
 from spark import insights
 from spark.llm import LLMError
@@ -32,9 +32,9 @@ MEMORY = OUT / "negozi_conosciuti.json"   # shop names placed by keywords, kept 
 LLM_CACHE = OUT / "risposte_llm_cache.json"  # what the real model answered, never asked twice
 LLM_LABELS = [f"{m} > {s}" for m, subs in TAXONOMY.items()
               if m not in ("Trasferimenti", "Risparmio e investimenti") for s in subs]
-L_USER, L_BRAND, L_WORD, L_TWIN, L_OSM, L_RULE, L_LLM, L_UNK = LEVELS = [
-    "correzione utente", "dizionario catene", "parole chiave", "nome simile", "OpenStreetMap",
-    "regole bonifici", "LLM (1 volta per negozio)", "da verificare"]
+L_USER, L_BRAND, L_WORD, L_TWIN, L_MCC, L_OSM, L_RULE, L_LLM, L_UNK = LEVELS = [
+    "correzione utente", "dizionario catene", "parole chiave", "nome simile", "MCC",
+    "OpenStreetMap", "regole bonifici", "LLM (1 volta per negozio)", "da verificare"]
 OSM_DIR = OUT / "osm"                       # public map data, cached for 30 days
 INVEST = re.compile(r"\b(SIM|INVEST\w*|BROKER|ETF|DIRECTA|FINECO|DEGIRO|TRADE REPUBLIC|SCALABLE)\b")
 RENT = re.compile(r"\b(AFFITTO|LOCAZIONE|CANONE)\b")
@@ -61,6 +61,8 @@ class RealCascade:
         self.twins = {}
         self.use_words = True               # switches for the "what each level adds" table
         self.use_twins = True
+        self.use_mcc = True
+        self.mcc_of = {}                    # shop name -> its most frequent MCC, when the CSV has one
         self.osm = None                     # real.osm.OSMIndex, when --osm is on
         self.osm_hits = {}
 
@@ -100,14 +102,28 @@ class RealCascade:
                 (main, sub), other = next(iter(hits.items()))
                 self.twins[n] = (main, sub, other)
 
+    def learn_mcc(self, txs):
+        """Most frequent MCC of each shop (a shop can show different codes now and then)."""
+        seen = defaultdict(Counter)
+        for t in txs:
+            if t.kind == "card" and t.mcc:
+                seen[merchant_name(t.description)][t.mcc] += 1
+        self.mcc_of = {n: c.most_common(1)[0][0] for n, c in seen.items()}
+        return sum(1 for t in txs if t.kind == "card" and t.amount < 0 and t.mcc)
+
+    def mcc_hit(self, key, mcc=""):
+        if not self.use_mcc:
+            return None
+        return MCC.get(mcc or self.mcc_of.get(key, ""))
+
     def resolved_names(self, txs):
-        """Names already placed by OpenStreetMap or the LLM: twins can inherit from them."""
+        """Names already placed by MCC, OpenStreetMap or the LLM: twins can inherit from them."""
         out = {}
         for t in txs:
             if t.kind != "card":
                 continue
             n = merchant_name(t.description)
-            hit = self.osm_hit(n, t.description)
+            hit = self.mcc_hit(n) or self.osm_hit(n, t.description)
             main, sub = (hit[0], hit[1]) if hit else parse_answer(self.answers.get(n))
             if main:
                 out[n] = (main, sub)
@@ -123,14 +139,16 @@ class RealCascade:
         names = {merchant_name(t.description): t.description for t in txs
                  if t.kind == "card" and t.amount < 0}
         todo = sorted(n for n in set(names) - set(self.answers) - set(self.personal) - set(self.twins)
-                      if not self.brand(n)[1] and not self.kw(n)[0] and not self.osm_hit(n, names[n]))
+                      if not self.brand(n)[1] and not self.kw(n)[0] and not self.mcc_hit(n)
+                      and not self.osm_hit(n, names[n]))
         new = {}
         if todo:
             print(f"LLM ({self.llm.model}): {len(todo)} negozi nuovi da classificare, "
                   f"{(len(todo) + 49) // 50} richieste...")
         for i in range(0, len(todo), 50):
             batch = todo[i:i + 50]
-            for name, cat in zip(batch, self.llm.classify_batch([(n, "") for n in batch])):
+            items = [(n, self.mcc_of.get(n, "")) for n in batch]      # generic MCCs help too
+            for name, cat in zip(batch, self.llm.classify_batch(items)):
                 new[name] = cat or "?"          # "?" = the model said it can't tell: don't re-ask
             self.answers.update(new)
         return new
@@ -171,6 +189,8 @@ class RealCascade:
             elif key in self.twins:
                 tx.category, tx.sub, tx.twin = self.twins[key]
                 tx.level = L_TWIN
+            elif self.mcc_hit(key, tx.mcc):
+                (tx.category, tx.sub), tx.level = self.mcc_hit(key, tx.mcc), L_MCC
             elif self.osm_hit(key, tx.description):
                 tx.category, tx.sub, tx.osm = self.osm_hit(key, tx.description)
                 tx.level = L_OSM
@@ -419,6 +439,7 @@ def evaluate(txs, labels, answers, notes=None, cascade_known=(), osm=None):
     print("\nSe correggi ogni errore la prima volta che lo vedi, mese per mese:")
     cas = RealCascade(answers)
     cas.osm = osm
+    cas.learn_mcc(txs)
     cas.learn_twins(txs, cascade_known, cas.resolved_names(txs))
     per_month = defaultdict(lambda: [0, 0, 0])   # total, right, corrections
     for t in txs:
@@ -477,6 +498,7 @@ def main():
         except LLMError as e:
             sys.exit(f"LLM non disponibile: {e}")
     cascade = RealCascade(answers, llm)
+    with_mcc = cascade.learn_mcc(txs)
     if args.osm:
         from real.osm import OSMError, OSMIndex
         from spark.env import load_env
@@ -501,7 +523,11 @@ def main():
     for t in txs:
         cascade.categorize(t)
 
-    print(f"Letti {len(txs)} movimenti ({skipped} annullati scartati).\n")
+    print(f"Letti {len(txs)} movimenti ({skipped} annullati scartati).")
+    n_card = sum(1 for t in txs if t.kind == "card" and t.amount < 0)
+    print(f"Codice MCC presente in {with_mcc} pagamenti con carta su {n_card}: "
+          + ("lo uso come livello della cascata.\n" if with_mcc else
+             "colonna assente, livello MCC saltato.\n"))
     report_cascade(txs, cascade)
     print()
     report_money(txs)

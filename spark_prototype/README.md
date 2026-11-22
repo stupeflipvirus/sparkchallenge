@@ -96,14 +96,16 @@ Tre scelte tengono bassi i costi:
 ### Sul tuo estratto conto
 
 Un estratto Revolut ha meno informazioni di una banca: niente codice MCC, niente storico di
-altri clienti. Per questo MCC e modello ML non ci sono, e al loro posto ci sono altri livelli:
+altri clienti. Per questo il modello ML non c'è, l'MCC si usa solo se il file lo contiene, e
+al loro posto ci sono altri livelli:
 
 | # | Livello | Esempio | Costo |
 |---|---|---|---|
 | 1 | Correzione utente | per te Sisal è «Svago», non «Scommesse» | zero |
 | 2 | Dizionario catene | DM DROGERIE → Benessere personale › Drogheria e cosmesi | zero |
 | 3 | Parole chiave | un nome con TABACCHERIA, TABACCHI o ESTANCO è per forza una tabaccheria; lo stesso per FARMACIA, PIZZERIA, GELATERIA, PANIFICIO, GYM, BARBERSHOP... in italiano, tedesco e spagnolo | zero |
-| 3b | Negozio gemello | «Rossi Mario» è lo stesso negozio di «ROSSI MARIO TABACCHI» | zero |
+| 3b | Nome simile | «Rossi Mario» è lo stesso negozio di «ROSSI MARIO TABACCHI» | zero |
+| 3c | MCC | solo se il CSV ha una colonna `mcc`: 5812 → Ristorante, 5993 → Tabaccheria | zero |
 | 4 | OpenStreetMap | il nome compare sulla mappa come `amenity=bar` → Ristoranti e bar | zero, facoltativo |
 | 5 | Regole bonifici | affitto, investimenti, bonifici a persone | zero |
 | 6 | LLM | Gemini o Claude, solo per i negozi rimasti | centesimi, facoltativo |
@@ -127,6 +129,9 @@ etichettati a mano), senza LLM:
 | + parole chiave | 66% | 94% | 62% | 12 |
 | + nome simile | 84% | 95% | 80% | 10 |
 | + OpenStreetMap | 85% | 95% | 81% | 9 |
+
+Con il codice MCC (simulato sui negozi rimasti, con il codice che avrebbero con buona
+probabilità) si arriva a **93% giusti sul totale e 5 correzioni**: vedi sotto.
 
 Tutti questi livelli sono gratuiti. Parole chiave e nome simile hanno azzeccato tutti i
 pagamenti che hanno deciso (75 su 75 e 76 su 76); gli errori rimasti sono di gusto personale
@@ -161,6 +166,26 @@ le parole chiave sono in `real/brands.py`.
 | Altro | Autoscuola e pratiche auto, Servizi |
 
 ---
+
+## Codice MCC (se il CSV ce l'ha)
+
+L'export di Revolut non contiene l'MCC, ma altri export sì. Se il CSV ha una colonna chiamata
+`mcc`, `MCC code`, `codice MCC` o `merchant category code`, lo script la usa da solo:
+
+- il report lo dice subito: «Codice MCC presente in N pagamenti con carta su M»;
+- il livello MCC viene dopo parole chiave e nome simile: decide i negozi che il nome non
+  spiega, con categoria e sottocategoria (tabella `MCC` in `real/brands.py`);
+- i codici generici (5999 vendita varia, 7299 servizi vari, 7999 svago, 6012 servizi
+  finanziari...) non decidono niente, ma vengono passati all'LLM come indizio;
+- ogni negozio prende il suo MCC più frequente, e un nome abbreviato può ereditarlo dal nome
+  completo (nome simile).
+
+Senza la colonna non cambia niente: il livello viene saltato.
+
+Prova con MCC plausibili assegnati ai negozi rimasti da verificare: i giusti sul totale passano
+dall'80% al 93%, le correzioni da 10 a 5. Il livello MCC ha azzeccato 55 pagamenti su 61; gli
+errori sono un bar registrato come 5813 che per l'utente era «Svago», e una tabaccheria estera
+che l'utente aveva messo in «Altro». È una stima: con gli MCC veri va rimisurato.
 
 ## Misurare l'accuratezza
 

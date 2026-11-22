@@ -22,6 +22,9 @@ COLUMNS = {
     "amount": ["amount", "importo"],
     "fee": ["fee", "costo", "commissione", "commissioni"],
     "balance": ["balance", "saldo"],
+    # optional: Revolut's own export has no MCC, other banks or tools may add it
+    "mcc": ["mcc", "mcc code", "codice mcc", "merchant category code", "merchant_category_code",
+            "category code", "codice categoria esercente"],
 }
 DONE = {"completed", "completato", "completata", "completo", "eseguito"}
 
@@ -98,7 +101,9 @@ def load_revolut(path):
             cp = desc.upper()
         else:
             cp = _counterparty(desc)
-        tx = Tx("io", day, kind, round(amount, 2), desc, counterparty=cp)
+        mcc = re.sub(r"\D", "", row[col["mcc"]] or "") if col["mcc"] else ""
+        mcc = mcc.zfill(4) if 1 <= len(mcc) <= 4 and kind == "card" else ""
+        tx = Tx("io", day, kind, round(amount, 2), desc, counterparty=cp, mcc=mcc)
         tx.balance = _number(row[col["balance"]]) if col["balance"] and row[col["balance"]] else None
         txs.append(tx)
     txs.sort(key=lambda t: t.day)

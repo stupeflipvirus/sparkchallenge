@@ -214,6 +214,93 @@ _KEYWORDS = [
 KEYWORDS = [(re.compile(r"\b(?:" + rx + r")\b"), main, sub) for main, sub, rx in _KEYWORDS]
 
 
+# MCC (merchant category code, 4 digits, set by the card networks) -> (main, sub).
+# Only codes that say what the shop is. Generic ones are left out on purpose and the
+# cascade goes on: 5999 misc retail, 7299 misc services, 7999 recreation, 5311 department
+# stores, 6012/6051 financial, 4829 money transfer, 5399 general merchandise.
+MCC = {
+    "5411": ("Spesa alimentare", "Supermercato"),
+    "5422": ("Spesa alimentare", "Macelleria e gastronomia"),
+    "5441": ("Spesa alimentare", "Panetteria e pasticceria"),
+    "5451": ("Spesa alimentare", "Macelleria e gastronomia"),
+    "5462": ("Spesa alimentare", "Panetteria e pasticceria"),
+    "5499": ("Spesa alimentare", "Alimentari e minimarket"),
+    "5921": ("Spesa alimentare", "Macelleria e gastronomia"),
+    "5812": ("Ristoranti e bar", "Ristorante e pizzeria"),
+    "5811": ("Ristoranti e bar", "Ristorante e pizzeria"),
+    "5814": ("Ristoranti e bar", "Fast food e street food"),
+    "5813": ("Ristoranti e bar", "Pub e cocktail bar"),
+    "5993": ("Tabacchi e giochi", "Tabaccheria"),
+    "7995": ("Tabacchi e giochi", "Scommesse e lotterie"),
+    "7800": ("Tabacchi e giochi", "Scommesse e lotterie"),
+    "7801": ("Tabacchi e giochi", "Scommesse e lotterie"),
+    "7802": ("Tabacchi e giochi", "Scommesse e lotterie"),
+    "5912": ("Benessere personale", "Farmacia"),
+    "5122": ("Benessere personale", "Farmacia"),
+    "5977": ("Benessere personale", "Drogheria e cosmesi"),
+    "7230": ("Benessere personale", "Barbiere ed estetica"),
+    "7298": ("Benessere personale", "Barbiere ed estetica"),
+    "7997": ("Benessere personale", "Palestra e sport"),
+    "7941": ("Benessere personale", "Palestra e sport"),
+    "8043": ("Benessere personale", "Ottica"),
+    "4111": ("Trasporti", "Mezzi pubblici"),
+    "4131": ("Trasporti", "Treni e bus"),
+    "4112": ("Trasporti", "Treni e bus"),
+    "4121": ("Trasporti", "Taxi e ride sharing"),
+    "4511": ("Trasporti", "Voli"),
+    "3000": ("Trasporti", "Voli"),
+    "5541": ("Trasporti", "Carburante"),
+    "5542": ("Trasporti", "Carburante"),
+    "5983": ("Trasporti", "Carburante"),
+    "7523": ("Trasporti", "Parcheggi e pedaggi"),
+    "4784": ("Trasporti", "Parcheggi e pedaggi"),
+    "7512": ("Trasporti", "Taxi e ride sharing"),
+    "5651": ("Shopping", "Abbigliamento e scarpe"),
+    "5691": ("Shopping", "Abbigliamento e scarpe"),
+    "5699": ("Shopping", "Abbigliamento e scarpe"),
+    "5621": ("Shopping", "Abbigliamento e scarpe"),
+    "5611": ("Shopping", "Abbigliamento e scarpe"),
+    "5661": ("Shopping", "Abbigliamento e scarpe"),
+    "5944": ("Shopping", "Abbigliamento e scarpe"),
+    "5732": ("Shopping", "Elettronica"),
+    "5734": ("Shopping", "Elettronica"),
+    "5045": ("Shopping", "Elettronica"),
+    "4812": ("Shopping", "Elettronica"),
+    "5251": ("Shopping", "Casa e fai da te"),
+    "5200": ("Shopping", "Casa e fai da te"),
+    "5712": ("Shopping", "Casa e fai da te"),
+    "5719": ("Shopping", "Casa e fai da te"),
+    "5941": ("Shopping", "Articoli sportivi"),
+    "5942": ("Shopping", "Libri e giornali"),
+    "5994": ("Shopping", "Libri e giornali"),
+    "5943": ("Shopping", "Libri e giornali"),
+    "5931": ("Shopping", "Usato"),
+    "5964": ("Shopping", "Online e marketplace"),
+    "7832": ("Svago e uscite", "Cinema, musei e spettacoli"),
+    "7922": ("Svago e uscite", "Biglietti ed eventi"),
+    "7991": ("Svago e uscite", "Cinema, musei e spettacoli"),
+    "7933": ("Svago e uscite", "Cinema, musei e spettacoli"),
+    "7011": ("Svago e uscite", "Viaggi e alloggi"),
+    "4722": ("Svago e uscite", "Viaggi e alloggi"),
+    "7994": ("Svago e uscite", "Videogiochi"),
+    "5816": ("Svago e uscite", "Videogiochi"),
+    "4814": ("Abbonamenti", "Telefonia"),
+    "4899": ("Abbonamenti", "Streaming video"),
+    "5815": ("Abbonamenti", "Streaming video"),
+    "5817": ("Abbonamenti", "Cloud e software"),
+    "5818": ("Abbonamenti", "Cloud e software"),
+    "4900": ("Casa e bollette", "Bollette"),
+    "8299": ("Altro", "Servizi"),
+    "7210": ("Altro", "Servizi"),
+    "7211": ("Altro", "Servizi"),
+    "7216": ("Altro", "Servizi"),
+}
+for _code in range(3000, 3300):              # airline-specific codes
+    MCC.setdefault(str(_code), ("Trasporti", "Voli"))
+for _code in range(3501, 4000):              # hotel-chain-specific codes
+    MCC.setdefault(str(_code), ("Svago e uscite", "Viaggi e alloggi"))
+
+
 def keyword(name):
     """First keyword rule that matches the shop name: (main, sub, word) or Nones."""
     for rx, main, sub in KEYWORDS:
