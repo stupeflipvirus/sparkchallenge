@@ -49,7 +49,7 @@ TAXONOMY = {
     "Casa e bollette": ["Affitto", "Bollette"],
     "Trasferimenti": ["Bonifici e ricariche"],
     "Risparmio e investimenti": ["Investimenti"],
-    "Altro": ["Autoscuola e pratiche auto", "Servizi"],
+    "Altro": ["Autoscuola e pratiche auto", "Servizi", "Wallet e intermediari"],
 }
 CATEGORIES = list(TAXONOMY)
 BUDGET_CATEGORIES = ["Spesa alimentare", "Ristoranti e bar", "Svago e uscite", "Trasporti",
@@ -139,6 +139,8 @@ _BRANDS = {
     },
     "Altro": {
         "Autoscuola e pratiche auto": ["ACISERVICE", "ACI"],
+        # payment apps used abroad: real spending, but the shop behind them is unknown
+        "Wallet e intermediari": ["ALIPAY", "WECHAT PAY", "WECHATPAY", "WEIXIN PAY"],
     },
 }
 

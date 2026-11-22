@@ -163,7 +163,7 @@ le parole chiave sono in `real/brands.py`.
 | Casa e bollette | Affitto, Bollette |
 | Trasferimenti | Bonifici e ricariche |
 | Risparmio e investimenti | Investimenti |
-| Altro | Autoscuola e pratiche auto, Servizi |
+| Altro | Autoscuola e pratiche auto, Servizi, Wallet e intermediari (Alipay, WeChat Pay: spesa vera, negozio sconosciuto) |
 
 ---
 
