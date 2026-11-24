@@ -54,7 +54,7 @@ class RealCascade:
     def __init__(self, answers, llm=None):
         self.brand_re = [(re.compile(r"\b" + re.escape(b) + r"\b"), b, c)
                          for b, c in sorted(BRANDS.items(), key=lambda kv: -len(kv[0]))]
-        self.answers = {merchant_name(k): v for k, v in answers.items()}
+        self.answers = {self.norm_key(k): v for k, v in answers.items()}
         self.llm = llm
         self.personal = {}
         self.asked = set()
@@ -66,8 +66,16 @@ class RealCascade:
         self.send_profile = False           # --profilo: typical amount and hour go to the LLM
         self.profiles = {}
         self.mcc_of = {}                    # shop name -> its most frequent MCC, when the CSV has one
+        self.place_of = {}                  # shop name -> "Bolzano, IT", when the data says where
         self.osm = None                     # real.osm.OSMIndex, when --osm is on
         self.osm_hits = {}
+
+    @staticmethod
+    def norm_key(key):
+        """Clean only the name part of a cache key: 'Bar Roma | MCC 5813 | Bolzano, IT' must keep
+        its code and city (merchant_name would drop both)."""
+        name, *context = key.split(" | ")
+        return " | ".join([merchant_name(name)] + context)
 
     def osm_hit(self, key, description):
         if not self.osm:
@@ -114,6 +122,17 @@ class RealCascade:
         self.mcc_of = {n: c.most_common(1)[0][0] for n, c in seen.items()}
         return sum(1 for t in txs if t.kind == "card" and t.amount < 0 and t.mcc)
 
+    def learn_places(self, txs):
+        """Most frequent city (and country) of each shop: context for the LLM, which can then
+        tell a pub in Bolzano from one abroad, or recognize a well-known local place."""
+        seen = defaultdict(Counter)
+        for t in txs:
+            place = ", ".join(p for p in (getattr(t, "city", ""), getattr(t, "country", "")) if p)
+            if t.kind == "card" and place:
+                seen[merchant_name(t.description)][place] += 1
+        self.place_of = {n: c.most_common(1)[0][0] for n, c in seen.items()}
+        return sum(1 for t in txs if t.kind == "card" and t.amount < 0 and getattr(t, "city", ""))
+
     def learn_profiles(self, txs):
         """How payments at each shop look: count, typical amount, usual hours. Sent to the
         LLM only with --profilo, as a hint for names that say nothing."""
@@ -148,10 +167,11 @@ class RealCascade:
         return MCC.get(code)
 
     def akey(self, name):
-        """Cache key of an LLM answer: the name, plus the MCC when there is one, so that a
-        shop asked once without a code is asked again when its code becomes known."""
+        """Cache key of an LLM answer: the name, plus the MCC and the city when known, so that
+        a shop asked once without them is asked again when they become known."""
         code = self.mcc_of.get(name, "") if self.use_mcc else ""
-        return f"{name} | MCC {code}" if code else name
+        place = self.place_of.get(name, "")
+        return " | ".join([name] + ([f"MCC {code}"] if code else []) + ([place] if place else []))
 
     def answer(self, name):
         if name in self.user_keys:                        # your own llm_answers.json wins
@@ -191,7 +211,8 @@ class RealCascade:
         for i in range(0, len(todo), 50):
             batch = todo[i:i + 50]
             items = [(n, mcc_text(self.mcc_of.get(n, "")) if self.use_mcc else "",  # generic too
-                      self.profiles.get(n, "") if self.send_profile else "") for n in batch]
+                      self.profiles.get(n, "") if self.send_profile else "",
+                      self.place_of.get(n, "")) for n in batch]
             for name, cat in zip(batch, self.llm.classify_batch(items)):
                 new[self.akey(name)] = cat or "?"   # "?" = the model can't tell: don't re-ask
             self.answers.update(new)
@@ -291,7 +312,7 @@ def report_cascade(txs, cascade):
 
 def report_money(txs):
     today = txs[-1].day
-    balance = next(t.balance for t in reversed(txs) if t.balance is not None)
+    balance = next((t.balance for t in reversed(txs) if t.balance is not None), None)
     line("═")
     print(f"PARTE 2 · LE FUNZIONI DELLA DASHBOARD SUI TUOI DATI (oggi: {today:%d/%m/%Y})")
     line("═")
@@ -305,13 +326,16 @@ def report_money(txs):
         var = " (importo variabile, stima sulla mediana)" if r.variable else ""
         print(f"  {kind}  {r.label[:34]:<34}{eur(r.expected):>11}  prossima {r.next_date:%d/%m}{var}")
 
-    sts = insights.safe_to_spend(balance, rec, today)
     print("\nSALDO")
-    print(f"  Saldo del conto              {eur(balance):>12}")
-    print(f"  Spese fisse da pagare        {eur(-sts['due_total']):>12}  (prima della prossima entrata)")
-    print(f"  Disponibile da spendere      {eur(sts['safe']):>12}  fino al "
-          f"{sts['income_day'] - date.resolution:%d/%m} ({sts['days']} giorni, circa "
-          f"{eur(sts['per_day'])} al giorno)")
+    if balance is None:                     # e.g. a card-only feed: no running balance
+        print("  colonna del saldo assente: «disponibile da spendere» saltato")
+    else:
+        sts = insights.safe_to_spend(balance, rec, today)
+        print(f"  Saldo del conto              {eur(balance):>12}")
+        print(f"  Spese fisse da pagare        {eur(-sts['due_total']):>12}  (prima della prossima entrata)")
+        print(f"  Disponibile da spendere      {eur(sts['safe']):>12}  fino al "
+              f"{sts['income_day'] - date.resolution:%d/%m} ({sts['days']} giorni, circa "
+              f"{eur(sts['per_day'])} al giorno)")
 
     months = sorted({(t.day.year, t.day.month) for t in txs})
     full = [m for m in months if m != (today.year, today.month) and m != months[0]]
@@ -487,6 +511,7 @@ def evaluate(txs, labels, answers, notes=None, cascade_known=(), osm=None):
     cas = RealCascade(answers)
     cas.osm = osm
     cas.learn_mcc(txs)
+    cas.learn_places(txs)
     cas.learn_twins(txs, cascade_known, cas.resolved_names(txs))
     per_month = defaultdict(lambda: [0, 0, 0])   # total, right, corrections
     for t in txs:
@@ -550,6 +575,7 @@ def main():
     cascade.user_keys = {merchant_name(k) for k in (
         json.loads(answers_file.read_text(encoding="utf-8"))["answers"] if answers_file.exists() else {})}
     with_mcc = cascade.learn_mcc(txs)
+    with_city = cascade.learn_places(txs)
     cascade.learn_profiles(txs)
     cascade.send_profile = args.profilo
     if args.osm:
@@ -581,6 +607,8 @@ def main():
     print(f"Codice MCC presente in {with_mcc} pagamenti con carta su {n_card}: "
           + ("lo uso come livello della cascata.\n" if with_mcc else
              "colonna assente, livello MCC saltato.\n"))
+    print(f"Città del negozio nota per {with_city} pagamenti con carta su {n_card}"
+          + (": la passo all'LLM come contesto.\n" if with_city else ".\n"))
     report_cascade(txs, cascade)
     print()
     report_money(txs)

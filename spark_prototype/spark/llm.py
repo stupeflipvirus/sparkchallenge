@@ -1,6 +1,6 @@
 """Last level of the cascade: an LLM, called in nightly batches, once per merchant.
 
-Only the merchant name and the MCC leave the bank: no customer, no IBAN, no amount.
+Only facts about the shop leave the bank (name, MCC, city): no customer, no IBAN, no amount.
 """
 import json
 import os
@@ -58,8 +58,8 @@ class _RealLLM:
     """Shared part of the real models: one request classifies a batch of up to 50 shop names.
 
     The answer is forced by a JSON schema whose only allowed values are the given labels,
-    so the model can't invent a category. Only the shop name (and the MCC, when there is
-    one) is sent: no customer, IBAN or amount.
+    so the model can't invent a category. Only the shop name (and its MCC and city, when
+    known) is sent: no customer, IBAN or amount.
     """
     provider = ""
     key_name = ""
@@ -94,10 +94,11 @@ class _RealLLM:
     def _system(self):
         return (
             f"You categorize shops. {self.context} For each input line (index, shop name"
-            "[, MCC code][, how payments there usually look]) return one category from the "
-            "allowed list. Payment amounts and times of day, when given, are hints about the "
-            "kind of place, but the name comes first. Use what the name tells "
-            "you and general knowledge of chains and brands. If the name is only a person's name "
+            "[, MCC code][, city and country of the shop][, how payments there usually look]) "
+            "return one category from the allowed list. Payment amounts and times of day, when "
+            "given, are hints about the kind of place, but the name comes first. Use what the "
+            "name tells you, general knowledge of chains and brands, and the city: a name that "
+            "is opaque on its own may be a place you know in that city. If the name is only a person's name "
             f"or an opaque code and you cannot tell what kind of shop it is, answer '{NO_IDEA}': "
             "a wrong guess is worse than no answer. Return one entry per input line.\n\n"
             "Allowed categories (copy one exactly):\n" + "\n".join(self.labels + [NO_IDEA])
@@ -108,13 +109,14 @@ class _RealLLM:
         raise NotImplementedError
 
     def classify_batch(self, items):
-        """items: list of (merchant_name, mcc[, profile]) -> list of labels (or self.unknown).
+        """items: list of (merchant_name, mcc[, profile[, place]]) -> labels (or self.unknown).
         The optional profile is a short text on how people pay there ("20 payments, usually
-        12.90 EUR, 13-15h"): a hint for names that say nothing."""
+        12.90 EUR, 13-15h"): a hint for names that say nothing. place is "Bolzano, IT"."""
         out = [self.unknown] * len(items)
         if not items:
             return out
         lines = "\n".join(f"{i}\t{it[0]}" + (f"\tMCC {it[1]}" if it[1] else "")
+                           + (f"\tin {it[3]}" if len(it) > 3 and it[3] else "")
                            + (f"\t{it[2]}" if len(it) > 2 and it[2] else "")
                            for i, it in enumerate(items))
         text = self._call(self._system(), lines)

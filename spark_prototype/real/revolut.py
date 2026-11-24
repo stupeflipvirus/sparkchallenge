@@ -8,6 +8,7 @@ import re
 import sys
 from datetime import datetime
 
+from spark.normalize import city_in
 from spark.synthetic import Tx
 
 _PREFIX = re.compile(r"^(Transfer to|Transfer from|To|Payment from|Top-up by|Top up by|"
@@ -25,6 +26,9 @@ COLUMNS = {
     # optional: Revolut's own export has no MCC, other banks or tools may add it
     "mcc": ["mcc", "mcc code", "codice mcc", "merchant category code", "merchant_category_code",
             "category code", "codice categoria esercente"],
+    # optional too: where the shop is (bank feeds have it, ISO 8583 field 43)
+    "city": ["city", "città", "citta", "merchant city", "località", "localita", "comune"],
+    "country": ["country", "paese", "nazione", "merchant country", "country code"],
 }
 DONE = {"completed", "completato", "completata", "completo", "eseguito"}
 
@@ -110,6 +114,10 @@ def load_revolut(path):
         mcc = re.sub(r"\D", "", row[col["mcc"]] or "") if col["mcc"] else ""
         mcc = mcc.zfill(4) if 1 <= len(mcc) <= 4 and kind == "card" else ""
         tx = Tx("io", day, kind, round(amount, 2), desc, counterparty=cp, mcc=mcc)
+        if kind == "card":
+            city = (row[col["city"]] or "").strip().title() if col["city"] else ""
+            tx.city = city or city_in(desc)       # else a city written in the name ("... Bz")
+            tx.country = (row[col["country"]] or "").strip().upper() if col["country"] else ""
         tx.balance = _number(row[col["balance"]]) if col["balance"] and row[col["balance"]] else None
         tx.hour = hour
         txs.append(tx)

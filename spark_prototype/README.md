@@ -194,6 +194,21 @@ con tutti i pagamenti categorizzati. L'unico errore rimasto viene da un codice i
 la prova: un'associazione sportiva a cui era stato dato 5813 (bar) invece del più probabile
 7997 (club sportivi). È una stima: con gli MCC veri va rimisurato.
 
+## Città del negozio (contesto per l'LLM)
+
+Nei dati di una banca ogni pagamento con carta porta nome, città e paese dell'esercente
+(ISO 8583, campo 43) oltre all'MCC. L'export Revolut no. Lo script usa la città quando c'è:
+
+- colonna `city` / `città` / `merchant city` (e `country` / `paese`) nel CSV;
+- altrimenti una città scritta nella descrizione («Palestra Sole Bolzano», «Bar Roma Bz»), che
+  il nome pulito perde;
+- all'LLM arriva come `in Bolzano, IT`, insieme a nome e MCC: esce solo il dato del negozio,
+  non del cliente;
+- la cache distingue «nome» da «nome | città»: un negozio chiesto senza città viene richiesto
+  quando la città diventa nota.
+
+Un export Revolut ha la città solo dove compare nella descrizione: pochi pagamenti.
+
 ## Misurare l'accuratezza
 
 1. Dopo il primo giro, apri `output/reale/etichette.xlsx` (si scarica anche dalla dashboard).

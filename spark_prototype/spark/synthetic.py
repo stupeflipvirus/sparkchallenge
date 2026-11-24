@@ -116,6 +116,8 @@ class Tx:
     acceptor_id: str = ""
     counterparty: str = ""    # IBAN, SDD creditor or ordering party
     flags: str = ""
+    city: str = ""            # where the shop is, when the data says so
+    country: str = ""
     # filled in by the categorizer
     category: str = ""
     level: str = ""
