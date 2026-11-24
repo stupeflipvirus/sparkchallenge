@@ -1,5 +1,0 @@
-mese,transazioni,correzione utente,dizionario catene,cache esercenti,regole bonifici/SDD,MCC,modello ML,LLM (batch notturno),accuratezza,esercenti_a_LLM,richieste_LLM
-Luglio,43951,247,14168,11496,1844,11219,4796,181,0.9864,114,22
-Agosto,43945,380,13910,11844,1838,11326,4627,20,0.9965,19,13
-Settembre,43974,450,14110,12346,1867,10974,4203,24,0.9978,10,9
-Ottobre,43957,481,14059,12380,1850,11048,4136,3,0.9985,3,3

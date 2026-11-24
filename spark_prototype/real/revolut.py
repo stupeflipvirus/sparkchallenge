@@ -56,7 +56,7 @@ def _when(s):
         except ValueError:
             continue
         return dt.date(), (dt.hour if "%H" in fmt else None)
-    raise ValueError(f"Data non riconosciuta: {s!r}")
+    raise ValueError(f"Unrecognised date: {s!r}")
 
 
 def _date(s):
@@ -88,9 +88,9 @@ def load_revolut(path):
         col[ours] = next((found[n] for n in names if n in found), None)
     missing = [k for k in ("type", "started", "description", "amount") if not col[k]]
     if missing:
-        sys.exit("Non riconosco il formato del CSV.\n"
-                 f"Colonne trovate: {list(reader.fieldnames or [])}\n"
-                 f"Mancano: {missing}. Manda questa riga a chi ti ha dato lo script.")
+        sys.exit("Unrecognised CSV format.\n"
+                 f"Columns found: {list(reader.fieldnames or [])}\n"
+                 f"Missing: {missing}. Send this line to whoever gave you the script.")
 
     txs, skipped = [], 0
     for row in reader:

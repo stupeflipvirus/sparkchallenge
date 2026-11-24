@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -274,16 +274,16 @@ img.chart { max-width: 100%; border-radius: 8px; border: 1px solid var(--line); 
   <div class="wrap">
     <div class="brand">
       <h1>SparkLens</h1>
-      <p class="sub">Le tue spese, categorizzate da sole</p>
-      <p class="credit">Prototipo realizzato dal DreamTeam</p>
+      <p class="sub">Your spending, categorized automatically</p>
+      <p class="credit">Prototype built by the DreamTeam</p>
     </div>
-    <div class="privacy" id="privacy"><span class="dot"></span><span id="privacy-t">Tutto su questo computer</span></div>
+    <div class="privacy" id="privacy"><span class="dot"></span><span id="privacy-t">Everything stays on this computer</span></div>
   </div>
 </header>
 <div class="tabbar">
   <nav class="tabs wrap">
-    <button class="tab on" data-tab="real">Il tuo estratto conto</button>
-    <button class="tab" data-tab="sim">Simulazione (dati finti)</button>
+    <button class="tab on" data-tab="real">Your bank statement</button>
+    <button class="tab" data-tab="sim">Simulation (fake data)</button>
   </nav>
 </div>
 <main class="wrap">
@@ -293,84 +293,84 @@ img.chart { max-width: 100%; border-radius: 8px; border: 1px solid var(--line); 
   <!-- ============ REALE ============ -->
   <section id="tab-real">
     <div class="step">
-      <div class="step-h"><div class="num">1</div><div><h2>Carica i file</h2>
-        <p>Trascinali nei riquadri o scegli dal computer. Finiscono nella cartella <code>input/</code>.</p></div></div>
+      <div class="step-h"><div class="num">1</div><div><h2>Upload your files</h2>
+        <p>Drag them into the boxes or pick them from your computer. They are saved in the <code>input/</code> folder.</p></div></div>
       <div class="slots">
         <div class="slot" data-slot="csv">
-          <div class="slot-t"><b>Estratto Revolut</b><span class="tag req">obbligatorio</span></div>
-          <p class="slot-d">Il CSV con tutti i movimenti. In Revolut: Conto, Estratto conto, formato Excel/CSV.
-            Se ne carichi uno nuovo, il vecchio va in <code>input/archivio/</code>.</p>
-          <div class="file none" data-file>Nessun file</div>
-          <div class="row"><label class="btn">Scegli .csv<input type="file" accept=".csv" hidden></label></div>
+          <div class="slot-t"><b>Revolut statement</b><span class="tag req">required</span></div>
+          <p class="slot-d">The CSV with all your transactions. In Revolut: Account, Statement, Excel/CSV format.
+            If you upload a new one, the old one is moved to <code>input/archive/</code>.</p>
+          <div class="file none" data-file>No file</div>
+          <div class="row"><label class="btn">Choose .csv<input type="file" accept=".csv" hidden></label></div>
         </div>
         <div class="slot" data-slot="labels">
-          <div class="slot-t"><b>Etichette compilate</b><span class="tag opt">opzionale</span></div>
-          <p class="slot-d">Serve solo per misurare la precisione: confronta le tue categorie con quelle del sistema,
-            senza cambiarle. Scarica <code>etichette.xlsx</code> dopo il primo giro, compila la colonna F e ricaricalo qui.
-            Per cambiare una categoria usa «Correggi le categorie» nei risultati.</p>
-          <div class="file none" data-file>Nessun file</div>
-          <div class="row"><label class="btn">Scegli .xlsx<input type="file" accept=".xlsx" hidden></label>
-            <button class="btn link hidden" data-remove>Togli</button></div>
+          <div class="slot-t"><b>Filled-in labels</b><span class="tag opt">optional</span></div>
+          <p class="slot-d">Only used to measure accuracy: it compares your categories with the system's, without
+            changing them. Download <code>labels.xlsx</code> after the first run, fill in column F and upload it here.
+            To change a category, use "Fix categories" in the results.</p>
+          <div class="file none" data-file>No file</div>
+          <div class="row"><label class="btn">Choose .xlsx<input type="file" accept=".xlsx" hidden></label>
+            <button class="btn link hidden" data-remove>Remove</button></div>
         </div>
       </div>
     </div>
 
     <div class="step">
-      <div class="step-h"><div class="num">2</div><div><h2>Esegui l'analisi</h2>
-        <p>Di solito ci mette pochi secondi.</p></div></div>
+      <div class="step-h"><div class="num">2</div><div><h2>Run the analysis</h2>
+        <p>It usually takes a few seconds.</p></div></div>
       <div class="settings">
       <div class="setting" id="osm-box">
         <div class="llm-top">
           <label class="switch"><input type="checkbox" id="use-osm"><span></span>
-            Cerca i negozi sconosciuti su OpenStreetMap</label>
-          <span class="run-info">gratis, senza chiave</span>
+            Look up unknown shops on OpenStreetMap</label>
+          <span class="run-info">free, no key needed</span>
         </div>
         <div class="row key-row">
-          <input type="text" id="osm-cities" placeholder="Città, separate da virgola (es. Alto Adige, Milano)">
-          <button class="btn" id="save-cities">Salva città</button>
+          <input type="text" id="osm-cities" placeholder="Cities, comma-separated (e.g. Alto Adige, Milano)">
+          <button class="btn" id="save-cities">Save cities</button>
         </div>
         <div class="run-info" id="osm-status" style="margin-top:8px"></div>
-        <p class="hint">Scarica una volta l'elenco pubblico di bar, negozi e locali di queste città e lo confronta
-          con i tuoi movimenti sul computer: a OpenStreetMap arriva solo il nome della città. Il primo download può
-          richiedere un minuto, poi resta in cache per 30 giorni.</p>
+        <p class="hint">Downloads the public list of bars, shops and venues in these cities once and matches it
+          with your transactions on this computer: OpenStreetMap only receives the city name. The first download can
+          take a minute, then it is cached for 30 days.</p>
       </div>
       <div class="setting" id="llm-box">
         <div class="llm-top">
           <label class="switch"><input type="checkbox" id="use-llm" disabled><span></span>
-            Usa un LLM per i negozi che non riconosce</label>
+            Use an LLM for shops it doesn't recognise</label>
           <div class="seg" id="prov">
-            <button data-p="gemini">Google Gemini</button><button data-p="claude">Anthropic Claude</button><button data-p="aperto">Modello aperto</button>
+            <button data-p="gemini">Google Gemini</button><button data-p="claude">Anthropic Claude</button><button data-p="aperto">Open model</button>
           </div>
         </div>
         <div class="run-info" id="llm-status" style="margin-top:8px"></div>
         <div class="row key-row">
           <input type="password" id="api-key" autocomplete="off">
-          <button class="btn" id="save-key">Salva chiave</button>
-          <button class="btn link hidden" id="del-key">Rimuovi chiave</button>
+          <button class="btn" id="save-key">Save key</button>
+          <button class="btn link hidden" id="del-key">Remove key</button>
         </div>
         <label class="inl" style="margin-top:10px"><input type="checkbox" id="use-profile">
-          Manda anche importo tipico e orario dei negozi sconosciuti (aiuta con i nomi che non dicono niente)</label>
-        <p class="hint">La chiave viene salvata in <code>spark_prototype/.env</code>, che non va su GitHub.
-          Al provider arrivano solo nome, MCC e città dei negozi sconosciuti, una volta sola ciascuno: importi, IBAN e il tuo
-          nome no. Le risposte restano in cache: un negozio già chiesto non si paga una seconda volta.</p>
+          Also send the typical amount and time of day for unknown shops (helps with names that say nothing)</label>
+        <p class="hint">The key is saved in <code>spark_prototype/.env</code>, which never goes to GitHub.
+          The provider only receives the name, MCC and city of unknown shops, once each: never amounts, IBAN or your
+          name. Answers are cached: a shop that was already asked is never paid for twice.</p>
       </div>
       </div>
       <div class="run-box">
-        <button class="btn primary" id="run-real" disabled>Analizza estratto</button>
-        <div class="run-info" id="real-info">Carica prima l'estratto Revolut.</div>
+        <button class="btn primary" id="run-real" disabled>Analyse statement</button>
+        <div class="run-info" id="real-info">Upload the Revolut statement first.</div>
       </div>
     </div>
 
     <div id="real-result" class="hidden">
-      <div class="result-h"><h2><span class="num">3</span>Risultati</h2>
+      <div class="result-h"><h2><span class="num">3</span>Results</h2>
         <span id="real-badge" class="badge"></span></div>
       <div id="real-error" class="hidden"></div>
       <div id="real-summary"></div>
       <div class="card" style="margin-top:16px">
-        <h3>File da scaricare</h3>
-        <p class="hint">Contengono i tuoi movimenti: non condividerli.</p>
+        <h3>Downloads</h3>
+        <p class="hint">They contain your transactions: do not share them.</p>
         <div class="downloads" id="real-dl"></div>
-        <details id="real-console-wrap"><summary>Report completo dello script</summary><pre id="real-console"></pre></details>
+        <details id="real-console-wrap"><summary>Full script report</summary><pre id="real-console"></pre></details>
       </div>
     </div>
   </section>
@@ -378,25 +378,25 @@ img.chart { max-width: 100%; border-radius: 8px; border: 1px solid var(--line); 
   <!-- ============ SIMULAZIONE ============ -->
   <section id="tab-sim" class="hidden">
     <div class="step">
-      <div class="step-h"><div class="num">1</div><div><h2>Lancia la simulazione</h2>
-        <p>Clienti, negozi e transazioni finte: serve a mostrare come cala il costo dell'LLM mese dopo mese.</p></div></div>
+      <div class="step-h"><div class="num">1</div><div><h2>Run the simulation</h2>
+        <p>Fake customers, shops and transactions: it shows how the LLM cost falls month after month.</p></div></div>
       <div class="run-box">
-        <label class="inl">Utenti finti <input type="number" id="users" value="1000" min="100" max="20000" step="100"></label>
-        <button class="btn primary" id="run-sim">Avvia simulazione</button>
-        <div class="run-info">Con 1.000 utenti circa 5 secondi, con 3.000 circa 15.</div>
+        <label class="inl">Fake users <input type="number" id="users" value="1000" min="100" max="20000" step="100"></label>
+        <button class="btn primary" id="run-sim">Start simulation</button>
+        <div class="run-info">About 5 seconds with 1,000 users, about 15 with 3,000.</div>
       </div>
     </div>
     <div id="sim-result" class="hidden">
-      <div class="result-h"><h2><span class="num">2</span>Risultati</h2><span id="sim-badge" class="badge"></span></div>
+      <div class="result-h"><h2><span class="num">2</span>Results</h2><span id="sim-badge" class="badge"></span></div>
       <div id="sim-error" class="hidden"></div>
       <div class="card" id="sim-chart-card">
-        <h3>La cascata, mese per mese</h3>
-        <img class="chart" id="sim-chart" alt="Grafico della cascata di categorizzazione">
+        <h3>The cascade, month by month</h3>
+        <img class="chart" id="sim-chart" alt="Categorization cascade chart">
       </div>
       <div class="card" style="margin-top:16px">
-        <h3>File da scaricare</h3>
+        <h3>Downloads</h3>
         <div class="downloads" id="sim-dl"></div>
-        <details open><summary>Report completo</summary><pre id="sim-console"></pre></details>
+        <details open><summary>Full report</summary><pre id="sim-console"></pre></details>
       </div>
     </div>
   </section>
@@ -412,9 +412,42 @@ img.chart { max-width: 100%; border-radius: 8px; border: 1px solid var(--line); 
 <script>
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
-const eur = n => n.toLocaleString("it-IT", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+const eur = n => n.toLocaleString("en-IE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const MONTHS = ["gen","feb","mar","apr","mag","giu","lug","ago","set","ott","nov","dic"];
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+// Data now uses English names; this maps names from older Italian outputs.
+const EN = {
+  "Spesa alimentare": "Groceries", "Supermercato": "Supermarket", "Alimentari e minimarket": "Grocery and corner shops",
+  "Panetteria e pasticceria": "Bakery and pastry", "Macelleria e gastronomia": "Butcher and deli", "Mercato": "Market",
+  "Ristoranti e bar": "Restaurants and bars", "Bar e caffè": "Bars and cafés", "Ristorante e pizzeria": "Restaurants and pizzerias",
+  "Fast food e street food": "Fast food and street food", "Consegne a domicilio": "Food delivery", "Gelateria": "Ice cream",
+  "Pub e cocktail bar": "Pubs and cocktail bars",
+  "Svago e uscite": "Leisure and going out", "Discoteche e serate": "Clubs and nights out", "Biglietti ed eventi": "Tickets and events",
+  "Cinema, musei e spettacoli": "Cinema, museums and shows", "Viaggi e alloggi": "Travel and accommodation", "Videogiochi": "Video games",
+  "Trasporti": "Transport", "Mezzi pubblici": "Public transport", "Treni e bus": "Trains and coaches", "Voli": "Flights",
+  "Taxi e ride sharing": "Taxi and ride sharing", "Bici e monopattini": "Bikes and scooters", "Carburante": "Fuel",
+  "Parcheggi e pedaggi": "Parking and tolls",
+  "Shopping": "Shopping", "Abbigliamento e scarpe": "Clothes and shoes", "Online e marketplace": "Online and marketplaces",
+  "Usato": "Second-hand", "Elettronica": "Electronics", "Casa e fai da te": "Home and DIY", "Articoli sportivi": "Sports gear",
+  "Libri e giornali": "Books and newspapers", "Altri negozi": "Other shops",
+  "Benessere personale": "Health and personal care", "Palestra e sport": "Gym and sport", "Drogheria e cosmesi": "Drugstore and cosmetics",
+  "Barbiere ed estetica": "Barber and beauty", "Farmacia": "Pharmacy", "Integratori": "Supplements", "Ottica": "Optician",
+  "Tabacchi e giochi": "Tobacco and gambling", "Tabaccheria": "Tobacconist", "Scommesse e lotterie": "Betting and lotteries",
+  "Abbonamenti": "Subscriptions", "Streaming video": "Video streaming", "Musica": "Music", "Telefonia": "Phone",
+  "Cloud e software": "Cloud and software", "Canone e commissioni": "Account fees",
+  "Casa e bollette": "Home and bills", "Affitto": "Rent", "Bollette": "Utility bills",
+  "Trasferimenti": "Transfers", "Bonifici e ricariche": "Transfers and top-ups",
+  "Risparmio e investimenti": "Savings and investments", "Investimenti": "Investments",
+  "Altro": "Other", "Autoscuola e pratiche auto": "Driving school and car paperwork", "Servizi": "Services",
+  "Wallet e intermediari": "Wallets and intermediaries",
+  "Entrate": "Income", "Da verificare": "To review", "Senza categoria": "Uncategorized", "Non specificata": "Unspecified",
+  // cascade levels
+  "correzione utente": "your correction", "dizionario catene": "chain dictionary", "parole chiave": "keywords",
+  "nome simile": "similar name", "regole bonifici": "transfer rules", "LLM (1 volta per negozio)": "LLM (once per shop)",
+  "da verificare": "to review", "entrata": "income",
+};
+const tr = x => EN[x] ?? x;
+const PROV_NAME = { gemini: "Google Gemini", claude: "Anthropic Claude", aperto: "an open model (Groq...)" };
 let state = null;
 let summary = null;          // last analysis shown, for the corrections list
 let pending = 0;             // corrections saved since that analysis
@@ -426,8 +459,8 @@ function toast(msg) {
 
 async function api(path, opts) {
   const r = await fetch(path, opts);
-  const j = await r.json().catch(() => ({ ok: false, error: "Risposta non valida dal server." }));
-  if (!r.ok || j.ok === false) throw new Error(j.error || "Errore");
+  const j = await r.json().catch(() => ({ ok: false, error: "Invalid response from the server." }));
+  if (!r.ok || j.ok === false) throw new Error(j.error || "Error");
   return j;
 }
 
@@ -443,7 +476,7 @@ function render(st) {
   state = st;
   const deps = $("#deps");
   if (st.missing_deps.length) {
-    deps.innerHTML = `Mancano librerie Python: <b>${st.missing_deps.join(", ")}</b>. Chiudi la dashboard ed esegui
+    deps.innerHTML = `Missing Python libraries: <b>${st.missing_deps.join(", ")}</b>. Close the dashboard and run
       <code>pip install ${st.missing_deps.join(" ")}</code>`;
     deps.classList.remove("hidden");
   } else deps.classList.add("hidden");
@@ -452,66 +485,68 @@ function render(st) {
     const el = $(`.slot[data-slot=${slot}]`), f = $("[data-file]", el);
     el.classList.toggle("has", !!info);
     f.className = "file" + (bad ? " bad" : info ? "" : " none");
-    f.innerHTML = bad ? bad : info ? `✓ ${esc(info.name)}<br><span style="opacity:.7">${info.size} · ${info.modified}</span>` : "Nessun file";
+    f.innerHTML = bad ? bad : info ? `✓ ${esc(info.name)}<br><span style="opacity:.7">${info.size} · ${info.modified}</span>` : "No file";
     const rm = $("[data-remove]", el); if (rm) rm.classList.toggle("hidden", !info);
   };
   const csv = st.csv;
-  setSlot("csv", csv[0], csv.length > 1 ? `In input/ ci sono ${csv.length} file .csv: ricaricane uno, gli altri vanno in archivio.` : null);
+  setSlot("csv", csv[0], csv.length > 1 ? `There are ${csv.length} .csv files in input/: upload one again and the others will be archived.` : null);
   setSlot("labels", st.labels);
 
   const ready = csv.length === 1;
   $("#run-real").disabled = !ready;
   const used = [`<code>${esc(csv[0]?.name || "")}</code>`];
-  if (st.labels) used.push("etichette");
+  if (st.labels) used.push("labels");
   $("#real-info").innerHTML = ready
-    ? `Userà ${used.join(" + ")}.` + (st.labels ? " Misura anche l'accuratezza." : " Senza etichette non misura l'accuratezza.")
-    : csv.length ? "Lascia un solo CSV." : "Carica prima l'estratto Revolut.";
+    ? `Will use ${used.join(" + ")}.` + (st.labels ? " Accuracy will be measured too." : " Without labels, accuracy is not measured.")
+    : csv.length ? "Keep only one CSV." : "Upload the Revolut statement first.";
 
   const O = st.osm, oc = $("#osm-cities");
   if (document.activeElement !== oc) oc.value = O.cities;
   $("#osm-status").innerHTML = O.cached.length
-    ? "In cache: " + O.cached.map(c => `${esc(c.city)} (${c.places.toLocaleString("it-IT")} locali, ${c.date})`).join(" · ")
-    : "Ancora nessuna città scaricata.";
-  if (ready && $("#use-osm").checked) $("#real-info").innerHTML += " Cerca anche su OpenStreetMap.";
+    ? "Cached: " + O.cached.map(c => `${esc(c.city)} (${c.places.toLocaleString("en-IE")} places, ${c.date})`).join(" · ")
+    : "No city downloaded yet.";
+  if (ready && $("#use-osm").checked) $("#real-info").innerHTML += " Also searches OpenStreetMap.";
   const prov = st.llm.provider, L = st.llm.providers[prov], use = $("#use-llm");
   $$("#prov button").forEach(b => b.classList.toggle("on", b.dataset.p === prov));
-  $("#api-key").placeholder = {gemini: "Incolla la chiave Gemini (AIza...)", claude: "Incolla la chiave Anthropic (sk-ant-...)",
-    aperto: "Incolla la chiave Groq (gsk_...)"}[prov];
+  $("#api-key").placeholder = {gemini: "Paste your Gemini key (AIza...)", claude: "Paste your Anthropic key (sk-ant-...)",
+    aperto: "Paste your Groq key (gsk_...)"}[prov];
   use.disabled = !(L.set && L.sdk);
   if (use.disabled) use.checked = false;
   $("#del-key").classList.toggle("hidden", !L.set);
   $("#llm-status").innerHTML = !L.sdk
-    ? `<span class="pill-bad">Manca la libreria: <code>pip install ${esc(L.pip)}</code></span>`
+    ? `<span class="pill-bad">Missing library: <code>pip install ${esc(L.pip)}</code></span>`
     : L.set
-      ? `<span class="pill-ok">✓ Chiave ${esc(L.hint)}</span> da ${esc(L.source)} · modello <code>${esc(L.model)}</code>` +
-        (st.llm.cached ? ` · ${st.llm.cached} negozi già in cache` : "")
-      : `<span class="pill-bad">Nessuna chiave ${esc(L.name)}</span>`;
-  if (ready && use.checked) $("#real-info").innerHTML += ` Chiede a ${esc(L.name)} i negozi sconosciuti.`;
+      ? `<span class="pill-ok">✓ Key ${esc(L.hint)}</span> from ${L.source === ".env" ? ".env" : "an environment variable"} · model <code>${esc(L.model)}</code>` +
+        (st.llm.cached ? ` · ${st.llm.cached} shops already cached` : "")
+      : `<span class="pill-bad">No ${esc(PROV_NAME[prov])} key</span>`;
+  if (ready && use.checked) $("#real-info").innerHTML += ` Asks ${esc(PROV_NAME[prov])} about unknown shops.`;
 
-  const out = [$("#use-osm").checked && "OpenStreetMap", use.checked && L.name].filter(Boolean);
+  const out = [$("#use-osm").checked && "OpenStreetMap", use.checked && PROV_NAME[prov]].filter(Boolean);
   $("#privacy").classList.toggle("out", out.length > 0);
-  $("#privacy-t").textContent = out.length ? `Escono solo dati dei negozi verso ${out.join(" e ")}` : "Tutto su questo computer";
+  $("#privacy-t").textContent = out.length ? `Only shop data is sent to ${out.join(" and ")}` : "Everything stays on this computer";
 
-  renderDownloads("real", st.outputs.reale);
-  renderDownloads("sim", st.outputs.simulazione);
+  renderDownloads("real", st.outputs.real);
+  renderDownloads("sim", st.outputs.simulation);
 }
 
 const DL_LABEL = {
-  "transazioni_categorizzate.xlsx": "Transazioni categorizzate",
-  "etichette.xlsx": "Etichette da compilare",
-  "cascata.png": "Grafico cascata",
-  "simulazione_mensile.csv": "Numeri mese per mese",
-  "giulia_transazioni.csv": "Transazioni di Giulia",
-  "risultato_console.txt": "Report testuale",
+  "categorized_transactions.xlsx": "Categorized transactions",
+  "labels.xlsx": "Labels to fill in",
+  "cascade.png": "Cascade chart",
+  "monthly_simulation.csv": "Month-by-month figures",
+  "giulia_transactions.csv": "Giulia's transactions",
+  "console_report.txt": "Text report",
+  "known_shops.json": "Known shops",
+  "llm_answers_cache.json": "LLM answer cache",
 };
 function renderDownloads(kind, files) {
-  const sub = kind === "real" ? "reale" : "simulazione";
+  const sub = kind === "real" ? "real" : "simulation";
   $(`#${kind}-dl`).innerHTML = files.length ? files.map(f =>
     `<a class="btn" href="/output/${sub}/${encodeURIComponent(f.name)}">↓ ${esc(DL_LABEL[f.name] || f.name)}
        <span style="color:var(--muted)">${f.size}</span></a>`).join("")
-    : `<span class="run-info">Ancora nessun file.</span>`;
-  if (kind === "sim" && files.some(f => f.name === "cascata.png")) {
-    $("#sim-chart").src = "/output/simulazione/cascata.png?t=" + Date.now();
+    : `<span class="run-info">No files yet.</span>`;
+  if (kind === "sim" && files.some(f => f.name === "cascade.png")) {
+    $("#sim-chart").src = "/output/simulation/cascade.png?t=" + Date.now();
     $("#sim-chart-card").classList.remove("hidden");
   } else if (kind === "sim") $("#sim-chart-card").classList.add("hidden");
 }
@@ -520,7 +555,7 @@ function renderDownloads(kind, files) {
 async function upload(slot, file) {
   try {
     const j = await api(`/api/upload?slot=${slot}&name=${encodeURIComponent(file.name)}`, { method: "POST", body: file });
-    render(j.status); toast(`Salvato in input/${j.saved}`);
+    render(j.status); toast(`Saved to input/${j.saved}`);
   } catch (e) { toast(e.message); }
 }
 $$(".slot").forEach(el => {
@@ -531,7 +566,7 @@ $$(".slot").forEach(el => {
   el.ondrop = e => { e.preventDefault(); el.classList.remove("drag"); if (e.dataTransfer.files[0]) upload(slot, e.dataTransfer.files[0]); };
   const rm = $("[data-remove]", el);
   if (rm) rm.onclick = async () => {
-    try { const j = await api(`/api/remove?slot=${slot}`, { method: "POST" }); render(j.status); toast("Spostato in input/archivio/"); }
+    try { const j = await api(`/api/remove?slot=${slot}`, { method: "POST" }); render(j.status); toast("Moved to input/archive/"); }
     catch (e) { toast(e.message); }
   };
 });
@@ -540,7 +575,7 @@ $$(".slot").forEach(el => {
 async function run(mode) {
   const btn = $(mode === "real" ? "#run-real" : "#run-sim");
   const label = btn.textContent;
-  btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> In esecuzione…`;
+  btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> Running…`;
   $$(".btn.primary").forEach(b => b.disabled = true);
   const users = $("#users").value;
   try {
@@ -559,7 +594,7 @@ $("#use-osm").onchange = () => state && render(state);
 $("#save-cities").onclick = async () => {
   try {
     const j = await api("/api/osm-cities", { method: "POST", body: $("#osm-cities").value });
-    render(j.status); toast("Città salvate");
+    render(j.status); toast("Cities saved");
   } catch (e) { toast(e.message); }
 };
 $$("#prov button").forEach(b => b.onclick = async () => {
@@ -568,16 +603,16 @@ $$("#prov button").forEach(b => b.onclick = async () => {
 });
 $("#save-key").onclick = async () => {
   const k = $("#api-key").value.trim();
-  if (!k) return toast("Incolla prima la chiave.");
+  if (!k) return toast("Paste the key first.");
   try {
     const j = await api(`/api/key?p=${state.llm.provider}`, { method: "POST", body: k });
     $("#api-key").value = ""; render(j.status); $("#use-llm").checked = true; render(j.status);
-    toast("Chiave salvata in .env");
+    toast("Key saved to .env");
   } catch (e) { toast(e.message); }
 };
 $("#api-key").onkeydown = e => { if (e.key === "Enter") $("#save-key").click(); };
 $("#del-key").onclick = async () => {
-  try { const j = await api(`/api/key?remove=1&p=${state.llm.provider}`, { method: "POST" }); render(j.status); toast("Chiave rimossa"); }
+  try { const j = await api(`/api/key?remove=1&p=${state.llm.provider}`, { method: "POST" }); render(j.status); toast("Key removed"); }
   catch (e) { toast(e.message); }
 };
 $("#run-sim").onclick = () => run("sim");
@@ -586,11 +621,11 @@ function showResult(mode, j) {
   const box = $(`#${mode}-result`); box.classList.remove("hidden");
   const badge = $(`#${mode}-badge`);
   badge.className = "badge " + (j.ok ? "ok" : "bad");
-  badge.textContent = j.ok ? `Completato in ${j.seconds} s` : `Errore (codice ${j.code})`;
+  badge.textContent = j.ok ? `Done in ${j.seconds} s` : `Error (code ${j.code})`;
   const err = $(`#${mode}-error`);
   if (!j.ok) {
     err.className = "alert bad";
-    err.innerHTML = `<b>Lo script si è fermato.</b> Messaggio:<pre class="err">${esc((j.stderr || j.stdout).trim().split("\n").slice(-15).join("\n"))}</pre>`;
+    err.innerHTML = `<b>The script stopped.</b> Message:<pre class="err">${esc((j.stderr || j.stdout).trim().split("\n").slice(-15).join("\n"))}</pre>`;
   } else err.className = "hidden";
   $(`#${mode}-console`).textContent = (j.stdout || "") + (j.stderr ? "\n" + j.stderr : "");
   if (mode === "real") $("#real-console-wrap").classList.remove("hidden");
@@ -602,7 +637,7 @@ function showResult(mode, j) {
 function bars(rows, opts = {}) {
   const max = Math.max(...rows.map(r => r[1]), 1);
   return `<div class="bars">${rows.map(([n, v]) => `
-    <div class="bar-r"><div class="n" title="${esc(n)}">${esc(n)}</div>
+    <div class="bar-r"><div class="n" title="${esc(tr(n))}">${esc(tr(n))}</div>
       <div class="t"><div class="f ${opts.muted?.(n) ? "muted" : ""}" style="width:${(v / max * 100).toFixed(1)}%"></div></div>
       <div class="x">${opts.fmt ? opts.fmt(v) : v}</div></div>`).join("")}</div>`;
 }
@@ -610,13 +645,13 @@ function bars(rows, opts = {}) {
 function tree(cats) {
   const max = Math.max(...cats.map(c => c[1]), 1);
   return `<div class="tree">${cats.map(([name, tot, subs]) => {
-    const real = subs.filter(([n]) => n !== name && n !== "Non specificata");
-    const row = `<div class="bar-r"><div class="n" title="${esc(name)}">${real.length ? "<i class='chev'>›</i>" : "<i class='chev'></i>"}${esc(name)}</div>
-      <div class="t"><div class="f ${name === "Da verificare" ? "muted" : ""}" style="width:${(tot / max * 100).toFixed(1)}%"></div></div>
+    const real = subs.filter(([n]) => n !== name && tr(n) !== "Unspecified");
+    const row = `<div class="bar-r"><div class="n" title="${esc(tr(name))}">${real.length ? "<i class='chev'>›</i>" : "<i class='chev'></i>"}${esc(tr(name))}</div>
+      <div class="t"><div class="f ${tr(name) === "To review" ? "muted" : ""}" style="width:${(tot / max * 100).toFixed(1)}%"></div></div>
       <div class="x">${eur(tot)}</div></div>`;
     if (!real.length) return `<div class="leaf">${row}</div>`;
     return `<details class="cat"><summary>${row}</summary><div class="subs">${subs.map(([sn, sv, shops]) => `
-      <div class="bar-r sub"><div class="n" title="${esc(shops.join(", "))}">${esc(sn)}</div>
+      <div class="bar-r sub"><div class="n" title="${esc(shops.join(", "))}">${esc(tr(sn))}</div>
         <div class="t"><div class="f" style="width:${(sv / tot * 100).toFixed(1)}%"></div></div>
         <div class="x">${eur(sv)}</div></div>
       <div class="shops">${shops.map(esc).join(" · ")}</div>`).join("")}</div></details>`;
@@ -626,7 +661,7 @@ function tree(cats) {
 function renderSummary(s) {
   const el = $("#real-summary");
   if (!s) { el.innerHTML = ""; return; }
-  const auto = s.levels.filter(([l]) => l !== "da verificare").reduce((a, [, n]) => a + n, 0);
+  const auto = s.levels.filter(([l]) => tr(l) !== "to review").reduce((a, [, n]) => a + n, 0);
   const autoPct = s.card_payments ? Math.round(auto / s.card_payments * 100) : 0;
   const acc = s.accuracy;
   const accTot = acc ? acc.right + acc.wrong : 0;
@@ -635,43 +670,43 @@ function renderSummary(s) {
   const monthMax = Math.max(...s.months.flatMap(m => [m[1], m[2]]), 1);
   const months = s.months.map(([m, o, i]) => {
     const [y, mo] = m.split("-");
-    return `<div class="mcol" title="${MONTHS[+mo - 1]} ${y}: uscite ${eur(o)}, entrate ${eur(i)}">
+    return `<div class="mcol" title="${MONTHS[+mo - 1]} ${y}: spending ${eur(o)}, income ${eur(i)}">
       <div class="mbars"><div class="o" style="height:${o / monthMax * 100}%"></div><div class="i" style="height:${i / monthMax * 100}%"></div></div>
       <span>${MONTHS[+mo - 1]}</span></div>`;
   }).join("");
 
   el.innerHTML = `
     <div class="kpis">
-      ${kpi("Movimenti letti", s.movements.toLocaleString("it-IT"), `${s.first} → ${s.last}`)}
-      ${kpi("Uscite totali", eur(s.out_total), `entrate ${eur(s.in_total)}`)}
-      ${kpi("Categorizzati da solo", autoPct + "%", `${auto} su ${s.card_payments} pagamenti con carta`)}
-      ${acc ? kpi("Accuratezza", Math.round(acc.right / accTot * 100) + "%", `${acc.right} giusti, ${acc.wrong} sbagliati o da verificare`)
-            : kpi("Accuratezza", "–", "carica le etichette compilate")}
+      ${kpi("Transactions read", s.movements.toLocaleString("en-IE"), `${s.first} → ${s.last}`)}
+      ${kpi("Total spending", eur(s.out_total), `income ${eur(s.in_total)}`)}
+      ${kpi("Categorized automatically", autoPct + "%", `${auto} of ${s.card_payments} card payments`)}
+      ${acc ? kpi("Accuracy", Math.round(acc.right / accTot * 100) + "%", `${acc.right} right, ${acc.wrong} wrong or to review`)
+            : kpi("Accuracy", "–", "upload the filled-in labels")}
     </div>
     <div class="grid2">
-      <div class="card"><h3>Dove vanno i soldi</h3>
-        <p class="hint">Tocca una categoria per vedere le sottocategorie.</p>${tree(s.categories)}</div>
-      <div class="card"><h3>Chi ha categorizzato i pagamenti con carta</h3>
-        <p class="hint">Ogni pagamento si ferma al primo livello della cascata che sa rispondere.</p>
-        ${bars(s.levels, { muted: n => n === "da verificare" })}</div>
-      <div class="card"><h3>Mese per mese</h3>
+      <div class="card"><h3>Where the money goes</h3>
+        <p class="hint">Tap a category to see its subcategories.</p>${tree(s.categories)}</div>
+      <div class="card"><h3>Who categorized the card payments</h3>
+        <p class="hint">Each payment stops at the first level of the cascade that can answer.</p>
+        ${bars(s.levels, { muted: n => tr(n) === "to review" })}</div>
+      <div class="card"><h3>Month by month</h3>
         <div class="months">${months}</div>
-        <div class="legend"><span><i style="background:var(--bar)"></i>uscite</span><span><i style="background:var(--bar-in)"></i>entrate</span></div></div>
-      <div class="card"><h3>Negozi da verificare più frequenti</h3>
+        <div class="legend"><span><i style="background:var(--bar)"></i>spending</span><span><i style="background:var(--bar-in)"></i>income</span></div></div>
+      <div class="card"><h3>Most frequent shops to review</h3>
         ${s.unknown.length
-          ? `<p class="hint">Nessun livello li ha riconosciuti. Sistemali qui sotto, in «Correggi le categorie».</p>
+          ? `<p class="hint">No level recognised them. Fix them below, in "Fix categories".</p>
              <div class="unk">${s.unknown.map(([n, c]) => `<span>${esc(n)} · ${c}</span>`).join("")}</div>`
-          : `<div class="empty">Nessuno: tutti i pagamenti hanno una categoria.</div>`}</div>
+          : `<div class="empty">None: every payment has a category.</div>`}</div>
     </div>
     <div class="card fix" id="fix-card">
-      <h3>Correggi le categorie</h3>
-      <p class="hint">Scegli la categoria giusta di un negozio: vale per tutti i suoi pagamenti dal prossimo giro, e anche
-        per i nomi abbreviati dello stesso negozio. Le correzioni restano sul computer in <code>input/correzioni.json</code>.</p>
+      <h3>Fix categories</h3>
+      <p class="hint">Choose the right category for a shop: it applies to all its payments from the next run, and also
+        to shortened names of the same shop. Corrections stay on this computer in <code>input/corrections.json</code>.</p>
       <div id="fix-pending"></div>
-      <div class="fix-top"><input type="search" id="fix-q" placeholder="Cerca un negozio">
+      <div class="fix-top"><input type="search" id="fix-q" placeholder="Search for a shop">
         <span class="run-info" id="fix-count"></span></div>
       <div class="fix-list" id="fix-list"></div>
-      <button class="btn fix-more hidden" id="fix-more">Mostra altri</button>
+      <button class="btn fix-more hidden" id="fix-more">Show more</button>
     </div>`;
   summary = s; pending = 0; fixLimit = 20;
   $("#fix-q").oninput = () => { fixLimit = 20; renderFix(); };
@@ -683,10 +718,10 @@ function renderSummary(s) {
 let fixLimit = 20;
 function catOptions(selected) {
   const T = summary.taxonomy || {};
-  return `<option value="">Lascia decidere al sistema</option>` + Object.entries(T)
-    .filter(([m]) => m !== "Entrate")
-    .map(([m, subs]) => `<optgroup label="${esc(m)}"><option value="${esc(m)}"${selected === m ? " selected" : ""}>${esc(m)} (generica)</option>${
-      subs.map(sb => { const v = `${m} > ${sb}`; return `<option value="${esc(v)}"${selected === v ? " selected" : ""}>${esc(sb)}</option>`; }).join("")
+  return `<option value="">Let the system decide</option>` + Object.entries(T)
+    .filter(([m]) => tr(m) !== "Income")
+    .map(([m, subs]) => `<optgroup label="${esc(tr(m))}"><option value="${esc(m)}"${selected === m ? " selected" : ""}>${esc(tr(m))} (general)</option>${
+      subs.map(sb => { const v = `${m} > ${sb}`; return `<option value="${esc(v)}"${selected === v ? " selected" : ""}>${esc(tr(sb))}</option>`; }).join("")
     }</optgroup>`).join("");
 }
 function renderFix() {
@@ -694,29 +729,29 @@ function renderFix() {
   const q = $("#fix-q").value.trim().toLowerCase(), C = summary.corrections || {};
   const all = summary.shops.filter(x => !q || (x.name + " " + x.key).toLowerCase().includes(q));
   const shown = all.slice(0, fixLimit);
-  $("#fix-count").textContent = `${all.length} negozi` + (Object.keys(C).length ? ` · ${Object.keys(C).length} corretti da te` : "");
+  $("#fix-count").textContent = `${all.length} shops` + (Object.keys(C).length ? ` · ${Object.keys(C).length} fixed by you` : "");
   $("#fix-list").innerHTML = shown.map((x, i) => {
-    const mine = C[x.key], lv = x.level === "da verificare" ? "unk" : x.level === "correzione utente" ? "mine" : "";
-    const now = x.cat === "Da verificare" ? "" : `<b>${esc(x.cat)}</b>${x.sub && x.sub !== "Non specificata" && x.sub !== x.cat ? " › " + esc(x.sub) : ""}<br>`;
+    const mine = C[x.key], lv = tr(x.level) === "to review" ? "unk" : tr(x.level) === "your correction" ? "mine" : "";
+    const now = tr(x.cat) === "To review" ? "" : `<b>${esc(tr(x.cat))}</b>${x.sub && tr(x.sub) !== "Unspecified" && x.sub !== x.cat ? " › " + esc(tr(x.sub)) : ""}<br>`;
     return `<div class="fix-r${mine ? " saved" : ""}">
       <div><div class="nm" title="${esc(x.name)}">${esc(x.name)}</div>
-        <div class="meta">${x.n} pagament${x.n === 1 ? "o" : "i"} · ${eur(x.total)}</div></div>
-      <div class="now">${now}<span class="lvl ${lv}">${esc(x.level)}</span></div>
-      <div><select data-i="${i}" aria-label="Categoria giusta per ${esc(x.name)}">${catOptions(mine || "")}</select></div>
+        <div class="meta">${x.n} payment${x.n === 1 ? "" : "s"} · ${eur(x.total)}</div></div>
+      <div class="now">${now}<span class="lvl ${lv}">${esc(tr(x.level))}</span></div>
+      <div><select data-i="${i}" aria-label="Right category for ${esc(x.name)}">${catOptions(mine || "")}</select></div>
     </div>`;
-  }).join("") || `<div class="empty">Nessun negozio trovato.</div>`;
+  }).join("") || `<div class="empty">No shop found.</div>`;
   $$("#fix-list select").forEach(sel => sel.onchange = () => saveFix(shown[+sel.dataset.i], sel));
   $("#fix-more").classList.toggle("hidden", all.length <= fixLimit);
   $("#fix-pending").innerHTML = pending
-    ? `<div class="pending"><span>${pending} correzion${pending === 1 ? "e salvata" : "i salvate"}: rilancia l'analisi per applicarle.</span>
-        <button class="btn" id="fix-apply">Applica ora</button></div>` : "";
+    ? `<div class="pending"><span>${pending} correction${pending === 1 ? "" : "s"} saved: run the analysis again to apply ${pending === 1 ? "it" : "them"}.</span>
+        <button class="btn" id="fix-apply">Apply now</button></div>` : "";
   const ap = $("#fix-apply"); if (ap) ap.onclick = () => run("real");
 }
 async function saveFix(shop, sel) {
   try {
     const j = await api("/api/correct", { method: "POST", body: JSON.stringify({ key: shop.key, cat: sel.value }) });
     summary.corrections = j.corrections; pending++;
-    toast(sel.value ? `${shop.name}: ${sel.value.replace(" > ", " › ")}` : `${shop.name}: di nuovo automatico`);
+    toast(sel.value ? `${shop.name}: ${sel.value.split(" > ").map(tr).join(" › ")}` : `${shop.name}: automatic again`);
     renderFix();
   } catch (e) { toast(e.message); }
 }
@@ -728,11 +763,11 @@ async function saveFix(shop, sel) {
     const { summary } = await api("/api/summary");
     if (summary) {
       $("#real-result").classList.remove("hidden");
-      $("#real-badge").className = "badge ok"; $("#real-badge").textContent = "Ultima analisi salvata";
+      $("#real-badge").className = "badge ok"; $("#real-badge").textContent = "Last saved analysis";
       $("#real-console-wrap").classList.add("hidden");
       renderSummary(summary);
     }
-  } catch (e) { toast("Il server della dashboard non risponde. È ancora aperto il terminale?"); }
+  } catch (e) { toast("The dashboard server is not responding. Is the terminal still open?"); }
 })();
 </script>
 </body>

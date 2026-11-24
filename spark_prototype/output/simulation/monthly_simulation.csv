@@ -1,0 +1,5 @@
+month,transactions,your correction,chain dictionary,shop memory,transfer/direct debit rules,MCC,ML model,LLM (nightly batch),accuracy,shops_sent_to_LLM,LLM_requests
+July,43951,247,14168,11496,1844,11219,4796,181,0.9864,114,22
+August,43945,380,13910,11844,1838,11326,4627,20,0.9965,19,13
+September,43974,450,14110,12346,1867,10974,4203,24,0.9978,10,9
+October,43957,481,14059,12380,1850,11048,4136,3,0.9985,3,3

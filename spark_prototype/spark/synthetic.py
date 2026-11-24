@@ -27,54 +27,54 @@ LEGAL = ["SRL", "SNC", "SAS", "KG", "OHG", "& C."]
 
 # kind -> (true category, [(mcc, weight)], hint words that may appear in the name)
 LOCAL_KINDS = {
-    "panificio": ("Spesa alimentare", [("5462", .6), ("5499", .4)],
+    "panificio": ("Groceries", [("5462", .6), ("5499", .4)],
                   ["PANIFICIO", "PAN", "FORNO", "BAECKEREI"]),
-    "alimentari": ("Spesa alimentare", [("5411", .5), ("5499", .5)],
+    "alimentari": ("Groceries", [("5411", .5), ("5499", .5)],
                    ["ALIMENTARI", "MARKET", "MINIMARKET", "FRUTTA"]),
-    "macelleria": ("Spesa alimentare", [("5422", .6), ("5499", .4)],
+    "macelleria": ("Groceries", [("5422", .6), ("5499", .4)],
                    ["MACELLERIA", "METZGEREI"]),
-    "ristorante": ("Ristoranti e bar", [("5812", .85), ("5813", .15)],
+    "ristorante": ("Restaurants and bars", [("5812", .85), ("5813", .15)],
                    ["RISTORANTE", "TRATTORIA", "OSTERIA", "PIZZERIA", "GASTHAUS"]),
-    "bar": ("Ristoranti e bar", [("5813", .6), ("5812", .2), ("5814", .2)],
+    "bar": ("Restaurants and bars", [("5813", .6), ("5812", .2), ("5814", .2)],
             ["BAR", "CAFFE", "CAFE", "GELATERIA", "PASTICCERIA", "KONDITOREI"]),
-    "pub": ("Svago e uscite", [("5813", .8), ("7999", .2)],
+    "pub": ("Leisure and going out", [("5813", .8), ("7999", .2)],
             ["PUB", "DISCO", "CLUB", "LOUNGE", "BIRRERIA"]),
-    "svago": ("Svago e uscite", [("7999", .5), ("7933", .2), ("7922", .3)],
+    "svago": ("Leisure and going out", [("7999", .5), ("7933", .2), ("7922", .3)],
               ["BOWLING", "ESCAPE", "KARTING", "TEATRO", "LASERGAME"]),
-    "trasporti": ("Trasporti", [("5541", .5), ("7523", .3), ("4121", .2)],
+    "trasporti": ("Transport", [("5541", .5), ("7523", .3), ("4121", .2)],
                   ["CARBURANTI", "PARCHEGGIO", "PARK", "TAXI", "GARAGE"]),
     "negozio": ("Shopping", [("5651", .3), ("5999", .4), ("5661", .1), ("5941", .1), ("5251", .1)],
                 ["ABBIGLIAMENTO", "CALZATURE", "SPORT", "FERRAMENTA", "LIBRERIA", "BOUTIQUE", "MODA"]),
-    "servizi": ("Altro", [("7299", .6), ("5999", .4)],
+    "servizi": ("Other", [("7299", .6), ("5999", .4)],
                 ["PARRUCCHIERE", "LAVANDERIA", "FRISEUR", "COPISTERIA", "TABACCHI"]),
 }
 KIND_WEIGHTS = {"panificio": 8, "alimentari": 10, "macelleria": 4, "ristorante": 14, "bar": 18,
                 "pub": 6, "svago": 4, "trasporti": 6, "negozio": 18, "servizi": 12}
 
 AMOUNTS = {  # (min, max) per transaction, EUR
-    "Spesa alimentare": (3, 70), "Ristoranti e bar": (2, 45), "Svago e uscite": (6, 40),
-    "Trasporti": (2, 60), "Shopping": (8, 90), "Altro": (3, 40),
+    "Groceries": (3, 70), "Restaurants and bars": (2, 45), "Leisure and going out": (6, 40),
+    "Transport": (2, 60), "Shopping": (8, 90), "Other": (3, 40),
 }
 
 # brand pattern (used by the dictionary), POS template, MCC, category, flags
 CHAINS = [
-    ("DESPAR", "POS DESPAR {n} {city}", "5411", "Spesa alimentare", ""),
-    ("EUROSPAR", "POS EUROSPAR {n} {city}", "5411", "Spesa alimentare", ""),
-    ("INTERSPAR", "POS INTERSPAR {n} {city}", "5411", "Spesa alimentare", ""),
-    ("MPREIS", "POS MPREIS {n} {city}", "5411", "Spesa alimentare", ""),
-    ("LIDL", "POS LIDL ITALIA {n} {city}", "5411", "Spesa alimentare", ""),
-    ("ALDI", "POS ALDI {n} {city}", "5411", "Spesa alimentare", ""),
-    ("PENNY MARKET", "POS PENNY MARKET {n} {city}", "5411", "Spesa alimentare", ""),
-    ("CONAD", "POS CONAD {n} {city}", "5411", "Spesa alimentare", ""),
-    ("MCDONALD", "POS MCDONALD'S {n} {city}", "5814", "Ristoranti e bar", ""),
-    ("BURGER KING", "POS BURGER KING {n} {city}", "5814", "Ristoranti e bar", ""),
-    ("GLOVO", "GLOVO*{code} MILANO", "5814", "Ristoranti e bar", "delivery"),
-    ("DELIVEROO", "DELIVEROO*{code}", "5814", "Ristoranti e bar", "delivery"),
-    ("JUST EAT", "JUST EAT*{code}", "5814", "Ristoranti e bar", "delivery"),
-    ("SASA", "SASA BOLZANO BIGLIETTI {n}", "4111", "Trasporti", ""),
-    ("TRENITALIA", "TRENITALIA {code}", "4112", "Trasporti", ""),
-    ("ENI", "POS ENI STATION {n} {city}", "5541", "Trasporti", ""),
-    ("TAMOIL", "POS TAMOIL {n} {city}", "5541", "Trasporti", ""),
+    ("DESPAR", "POS DESPAR {n} {city}", "5411", "Groceries", ""),
+    ("EUROSPAR", "POS EUROSPAR {n} {city}", "5411", "Groceries", ""),
+    ("INTERSPAR", "POS INTERSPAR {n} {city}", "5411", "Groceries", ""),
+    ("MPREIS", "POS MPREIS {n} {city}", "5411", "Groceries", ""),
+    ("LIDL", "POS LIDL ITALIA {n} {city}", "5411", "Groceries", ""),
+    ("ALDI", "POS ALDI {n} {city}", "5411", "Groceries", ""),
+    ("PENNY MARKET", "POS PENNY MARKET {n} {city}", "5411", "Groceries", ""),
+    ("CONAD", "POS CONAD {n} {city}", "5411", "Groceries", ""),
+    ("MCDONALD", "POS MCDONALD'S {n} {city}", "5814", "Restaurants and bars", ""),
+    ("BURGER KING", "POS BURGER KING {n} {city}", "5814", "Restaurants and bars", ""),
+    ("GLOVO", "GLOVO*{code} MILANO", "5814", "Restaurants and bars", "delivery"),
+    ("DELIVEROO", "DELIVEROO*{code}", "5814", "Restaurants and bars", "delivery"),
+    ("JUST EAT", "JUST EAT*{code}", "5814", "Restaurants and bars", "delivery"),
+    ("SASA", "SASA BOLZANO BIGLIETTI {n}", "4111", "Transport", ""),
+    ("TRENITALIA", "TRENITALIA {code}", "4112", "Transport", ""),
+    ("ENI", "POS ENI STATION {n} {city}", "5541", "Transport", ""),
+    ("TAMOIL", "POS TAMOIL {n} {city}", "5541", "Transport", ""),
     ("ZARA", "POS ZARA {n} {city}", "5651", "Shopping", ""),
     ("BERSHKA", "POS BERSHKA {n} {city}", "5651", "Shopping", ""),
     ("DECATHLON", "POS DECATHLON {n} {city}", "5941", "Shopping", ""),
@@ -83,12 +83,12 @@ CHAINS = [
     ("AMZN MKTP", "AMZN MKTP IT*{code}", "5999", "Shopping", ""),
     ("IKEA", "POS IKEA {n} {city}", "5712", "Shopping", ""),
     ("FELTRINELLI", "POS FELTRINELLI {n} {city}", "5942", "Shopping", ""),
-    ("CINEPLEXX", "POS CINEPLEXX {n} {city}", "7832", "Svago e uscite", ""),
-    ("NETFLIX", "NETFLIX.COM {code}", "4899", "Abbonamenti", "sub"),
-    ("SPOTIFY", "SPOTIFY {code}", "5815", "Abbonamenti", "sub"),
-    ("DISNEY PLUS", "DISNEY PLUS {code}", "5815", "Abbonamenti", "sub"),
-    ("AMAZON PRIME", "AMAZON PRIME*{code}", "5815", "Abbonamenti", "sub"),
-    ("ILIAD", "ILIAD ITALIA {code}", "4814", "Abbonamenti", "sub"),
+    ("CINEPLEXX", "POS CINEPLEXX {n} {city}", "7832", "Leisure and going out", ""),
+    ("NETFLIX", "NETFLIX.COM {code}", "4899", "Subscriptions", "sub"),
+    ("SPOTIFY", "SPOTIFY {code}", "5815", "Subscriptions", "sub"),
+    ("DISNEY PLUS", "DISNEY PLUS {code}", "5815", "Subscriptions", "sub"),
+    ("AMAZON PRIME", "AMAZON PRIME*{code}", "5815", "Subscriptions", "sub"),
+    ("ILIAD", "ILIAD ITALIA {code}", "4814", "Subscriptions", "sub"),
 ]
 SUB_PRICES = {"NETFLIX": 13.99, "SPOTIFY": 11.99, "DISNEY PLUS": 9.99,
               "AMAZON PRIME": 4.99, "ILIAD": 9.99}
@@ -253,17 +253,17 @@ class Population:
                 iban, day, amount = u.rent
                 causale = r.choice(["AFFITTO {m}", "CANONE LOCAZIONE {m}", "AFFITTO STANZA {m}"])
                 out.append(Tx(u.uid, date(year, month, min(day, last)), "transfer_out", -amount,
-                              causale.format(m=MONTHS_IT[month]), "Casa e bollette",
+                              causale.format(m=MONTHS_IT[month]), "Home and bills",
                               counterparty=iban))
             if u.utility:
                 cred, day, base = u.utility
                 out.append(Tx(u.uid, date(year, month, day), "sdd",
                               -round(base * r.uniform(0.85, 1.15), 2), f"SDD {cred}",
-                              "Casa e bollette", counterparty=cred))
+                              "Home and bills", counterparty=cred))
             for _ in range(r.choice([0, 0, 1, 2])):  # money sent to friends
                 out.append(Tx(u.uid, date(year, month, r.randint(1, last)), "transfer_out",
                               -round(r.uniform(5, 60), 0),
                               r.choice(["CENA", "REGALO MARCO", "QUOTA VACANZA", "BIGLIETTI CONCERTO", ""]),
-                              "Altro", counterparty=f"IT{r.randint(10, 99)}P0{r.randint(10**9, 10**10 - 1)}"))
+                              "Other", counterparty=f"IT{r.randint(10, 99)}P0{r.randint(10**9, 10**10 - 1)}"))
         out.sort(key=lambda t: t.day)
         return out

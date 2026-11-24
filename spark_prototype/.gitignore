@@ -1,5 +1,6 @@
 input/*
-!input/LEGGIMI.txt
+!input/README.txt
+output/real/
 output/reale/
 __pycache__/
 .DS_Store

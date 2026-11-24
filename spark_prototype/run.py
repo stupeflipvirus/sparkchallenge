@@ -1,4 +1,4 @@
-"""Spark Money: prototype of the categorization cascade and of the dashboard numbers.
+"""SparkLens: prototype of the categorization cascade and of the dashboard numbers.
 
     python run.py                    # 1,000 synthetic users, offline mock LLM
     python run.py --users 3000       # bigger simulation
@@ -21,13 +21,14 @@ from spark.llm import LLMError, MockLLM, make_llm
 from spark.normalize import merchant_name
 from spark.synthetic import Population, build_universe, chain_dictionary
 
-OUT = Path(__file__).parent / "output" / "simulazione"
-MONTH_NAMES = {7: "Luglio", 8: "Agosto", 9: "Settembre", 10: "Ottobre", 11: "Novembre"}
+from spark import paths
+
+OUT = paths.SIM
+MONTH_NAMES = {7: "July", 8: "August", 9: "September", 10: "October", 11: "November"}
 
 
 def eur(x):
-    s = f"{abs(x):,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
-    return ("−" if x < 0 else "") + s + " €"
+    return ("−" if x < 0 else "") + f"€{abs(x):,.2f}"
 
 
 def line(char="─", n=78):
@@ -65,35 +66,35 @@ def simulate(cat, pop, months, rng):
 
 def print_simulation(rows, n_users):
     line("═")
-    print(f"PARTE 1 · LA CASCATA SU {n_users:,} UTENTI SINTETICI".replace(",", "."))
+    print(f"PART 1 · THE CASCADE ON {n_users:,} SYNTHETIC USERS")
     line("═")
-    print("Quota di transazioni risolte a ogni livello (dal più economico al più costoso):\n")
-    header = f"{'Livello':<24}" + "".join(f"{r['mese']:>12}" for r in rows)
+    print("Share of transactions resolved at each level (cheapest to most expensive):\n")
+    header = f"{'Level':<28}" + "".join(f"{r['mese']:>12}" for r in rows)
     print(header)
     line()
     for lv in LEVELS:
-        print(f"{lv:<24}" + "".join(f"{r[lv] / r['transazioni']:>11.1%} " for r in rows))
+        print(f"{lv:<28}" + "".join(f"{r[lv] / r['transazioni']:>11.1%} " for r in rows))
     line()
-    print(f"{'Transazioni':<24}" + "".join(f"{r['transazioni']:>12,}".replace(",", ".") for r in rows))
-    print(f"{'Accuratezza':<24}" + "".join(f"{r['accuratezza']:>11.1%} " for r in rows))
-    print(f"{'Esercenti mandati a LLM':<24}" + "".join(f"{r['esercenti_a_LLM']:>12}" for r in rows))
-    print(f"{'Richieste LLM':<24}" + "".join(f"{r['richieste_LLM']:>12}" for r in rows))
+    print(f"{'Transactions':<28}" + "".join(f"{r['transazioni']:>12,}" for r in rows))
+    print(f"{'Accuracy':<28}" + "".join(f"{r['accuratezza']:>11.1%} " for r in rows))
+    print(f"{'Shops sent to the LLM':<28}" + "".join(f"{r['esercenti_a_LLM']:>12}" for r in rows))
+    print(f"{'LLM requests':<28}" + "".join(f"{r['richieste_LLM']:>12}" for r in rows))
     tps = sum(r["transazioni"] for r in rows) / sum(r["secondi"] for r in rows)
-    tps_txt = f"{tps:,.0f}".replace(",", ".")
-    print(f"\nVelocità: circa {tps_txt} transazioni al secondo su un normale processore, senza GPU.")
+    tps_txt = f"{tps:,.0f}"
+    print(f"\nSpeed: about {tps_txt} transactions per second on an ordinary CPU, no GPU.")
     first, last = rows[0], rows[-1]
-    print(f"Il costo LLM è per esercente, non per transazione: da {first['esercenti_a_LLM']} esercenti "
-          f"nel primo mese a {last['esercenti_a_LLM']} nell'ultimo, a parità di utenti.")
+    print(f"The LLM cost is per shop, not per transaction: from {first['esercenti_a_LLM']} shops "
+          f"in the first month to {last['esercenti_a_LLM']} in the last, with the same users.")
     tok_in = sum(r["richieste_LLM"] for r in rows) * TOKENS_IN_PER_REQUEST
     tok_out = sum(r["richieste_LLM"] for r in rows) * TOKENS_OUT_PER_REQUEST
-    print(f"Volume LLM stimato nei {len(rows)} mesi: ~{tok_in:,} token in ingresso e ~{tok_out:,} in "
-          f"uscita ({LLM_BATCH_SIZE} esercenti per richiesta).".replace(",", "."))
-    print("Per il costo: moltiplica per il prezzo del modello scelto.")
-    print("\nAccuratezza per livello nell'ultimo mese:")
+    print(f"Estimated LLM volume over {len(rows)} months: ~{tok_in:,} input tokens and ~{tok_out:,} "
+          f"output tokens ({LLM_BATCH_SIZE} shops per request).")
+    print("For the cost: multiply by the price of the chosen model.")
+    print("\nAccuracy by level in the last month:")
     for lv, acc in last["acc_per_livello"].items():
-        print(f"  {lv:<24}{acc:>7.1%}")
-    print("\nAttenzione: dati sintetici. Le percentuali mostrano come funziona il meccanismo,")
-    print("non quanto renderebbe sui clienti veri: quelle vanno misurate nel pilota.")
+        print(f"  {lv:<28}{acc:>7.1%}")
+    print("\nWarning: synthetic data. The percentages show how the mechanism works,")
+    print("not how it would perform on real customers: that must be measured in a pilot.")
 
 
 def run_giulia(cat):
@@ -115,47 +116,47 @@ def run_giulia(cat):
         cat.categorize_day(list(day))
 
     line("═")
-    print("PARTE 2 · GIULIA, L'UTENTE DELLA DASHBOARD (oggi è il 18 novembre 2026)")
+    print("PART 2 · GIULIA, THE DASHBOARD USER (today is 18 November 2026)")
     line("═")
     if corrections:
-        print("Correzioni fatte da Giulia a ottobre:")
+        print("Corrections Giulia made in October:")
         for name, wrong, right in corrections:
-            print(f"  {name.title()}: da «{wrong}» a «{right}»")
+            print(f"  {name.title()}: from \"{wrong}\" to \"{right}\"")
         print()
 
-    print("01 · SALDO")
+    print("01 · BALANCE")
     recurring = insights.detect_recurring([t for t in txs if t.day <= demo_user.TODAY])
     sts = insights.safe_to_spend(demo_user.BALANCE_TODAY, recurring, demo_user.TODAY)
-    print(f"  Saldo del conto              {eur(sts['balance']):>14}")
-    print(f"  Spese fisse ancora da pagare {eur(-sts['due_total']):>14}")
-    print(f"  Disponibile da spendere      {eur(sts['safe']):>14}  "
-          f"(fino al {sts['income_day'] - date.resolution:%d/%m}, circa {eur(sts['per_day'])} al giorno)")
+    print(f"  Account balance              {eur(sts['balance']):>14}")
+    print(f"  Fixed costs still due        {eur(-sts['due_total']):>14}")
+    print(f"  Safe to spend                {eur(sts['safe']):>14}  "
+          f"(until {sts['income_day'] - date.resolution:%d/%m}, about {eur(sts['per_day'])} a day)")
 
-    print("\n02 · BUDGET DI NOVEMBRE (fino a oggi)")
+    print("\n02 · NOVEMBER BUDGET (so far)")
     spent = insights.month_spending(txs, 2026, 11, until=demo_user.TODAY)
     for c, b in demo_user.BUDGETS.items():
-        flag = "  ← sforato" if spent[c] > b else ""
-        print(f"  {c:<20}{eur(spent[c]):>12} / {eur(b)}{flag}")
-    print(f"  {'Totale':<20}{eur(sum(spent.values())):>12} / {eur(sum(demo_user.BUDGETS.values()))}")
-    print("\n  Un esempio per esercente a novembre, con il livello che l'ha categorizzato:")
+        flag = "  ← over budget" if spent[c] > b else ""
+        print(f"  {c:<24}{eur(spent[c]):>12} / {eur(b)}{flag}")
+    print(f"  {'Total':<24}{eur(sum(spent.values())):>12} / {eur(sum(demo_user.BUDGETS.values()))}")
+    print("\n  One example per shop in November, with the level that categorized it:")
     seen = set()
     for t in [t for t in nov if t.amount < 0 and t.kind == "card"]:
         if t.acceptor_id in seen:
             continue
         seen.add(t.acceptor_id)
-        print(f"  {t.day:%d/%m} {t.description[:30]:<30} {eur(t.amount):>10}  {t.category:<17} [{t.level}]")
+        print(f"  {t.day:%d/%m} {t.description[:30]:<30} {eur(t.amount):>10}  {t.category:<22} [{t.level}]")
 
-    print("\n03 · SPESE FISSE E ABBONAMENTI (trovate da sole)")
+    print("\n03 · FIXED COSTS AND SUBSCRIPTIONS (found automatically)")
     for r in recurring:
         if r.direction == "uscita":
-            extra = f"  ↑ +{eur(r.price_change)} al mese" if r.price_change else ""
-            var = " (importo variabile)" if r.variable else ""
-            print(f"  {r.label:<30}{eur(r.expected):>11}  prossimo {r.next_date:%d/%m}{var}{extra}")
+            extra = f"  ↑ +{eur(r.price_change)} a month" if r.price_change else ""
+            var = " (variable amount)" if r.variable else ""
+            print(f"  {r.label:<30}{eur(r.expected):>11}  next {r.next_date:%d/%m}{var}{extra}")
     for r in recurring:
-        if r.direction == "entrata":
-            print(f"  Entrata ricorrente: {r.label} {eur(r.expected)}, prossima {r.next_date:%d/%m}")
+        if r.direction == "income":
+            print(f"  Recurring income: {r.label} {eur(r.expected)}, next {r.next_date:%d/%m}")
 
-    print("\n04 · RISPARMIO DI FINE MESE (chiusura di ottobre)")
+    print("\n04 · END-OF-MONTH SAVINGS (October close)")
     oct_spent = insights.month_spending(txs, 2026, 10)
     bal_oct = round(opening + sum(t.amount for t in txs if t.day <= date(2026, 10, 31)), 2)
     rec_oct = insights.detect_recurring(upto_oct)
@@ -163,16 +164,16 @@ def run_giulia(cat):
     due = sum(r.expected for r in rec_oct
               if r.direction == "uscita" and date(2026, 10, 31) < r.next_date < income)
     close = insights.month_close(oct_spent, demo_user.BUDGETS, bal_oct, due)
-    print(f"  Budget {eur(sum(demo_user.BUDGETS.values()))}, speso {eur(sum(oct_spent.values()))}, "
-          f"avanzato {eur(close['leftover'])}")
-    print(f"  Controllo di sicurezza: saldo {eur(bal_oct)}, spese fisse prima della prossima entrata "
-          f"{eur(due)}, margine {eur(close['room'])}")
-    print(f"  → {eur(close['to_save'])} spostati nel salvadanaio «{demo_user.PROFILE['goal']}» "
-          "(scelta predefinita, l'utente può dire no)")
+    print(f"  Budget {eur(sum(demo_user.BUDGETS.values()))}, spent {eur(sum(oct_spent.values()))}, "
+          f"left over {eur(close['leftover'])}")
+    print(f"  Safety check: balance {eur(bal_oct)}, fixed costs before the next income "
+          f"{eur(due)}, margin {eur(close['room'])}")
+    print(f"  → {eur(close['to_save'])} moved to the savings pot \"{demo_user.PROFILE['goal']}\" "
+          "(default choice, the user can say no)")
     n, euro = insights.delivery_rule(txs, 2026, 11)
-    print(f"  Regola «2 € per ogni consegna a domicilio»: {n} ordini a novembre → +{eur(euro)}")
+    print(f"  Rule \"€2 for every food delivery\": {n} orders in November → +{eur(euro)}")
 
-    print("\n05 · MOMENTI (solo con consenso, ultimi 60 giorni)")
+    print("\n05 · MOMENTS (only with consent, last 60 days)")
     for day, title, text in insights.detect_moments(txs, recurring, demo_user.PROFILE):
         if (demo_user.TODAY - day).days <= 60:
             print(f"  {day:%d/%m}  {title}\n         {text}")
@@ -181,30 +182,33 @@ def run_giulia(cat):
 
 def save_outputs(rows, giulia):
     OUT.mkdir(parents=True, exist_ok=True)
-    with open(OUT / "simulazione_mensile.csv", "w", newline="", encoding="utf-8") as f:
+    with open(paths.SIM_MONTHLY, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["mese", "transazioni", *LEVELS, "accuratezza", "esercenti_a_LLM", "richieste_LLM"])
+        w.writerow(["month", "transactions", *LEVELS, "accuracy", "shops_sent_to_LLM", "LLM_requests"])
         for r in rows:
             w.writerow([r["mese"], r["transazioni"], *[r[lv] for lv in LEVELS],
                         round(r["accuratezza"], 4), r["esercenti_a_LLM"], r["richieste_LLM"]])
-    with open(OUT / "giulia_transazioni.csv", "w", newline="", encoding="utf-8") as f:
+    with open(paths.SIM_GIULIA, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["data", "tipo", "descrizione", "importo", "mcc", "categoria", "livello"])
+        w.writerow(["date", "type", "description", "amount", "mcc", "category", "level"])
         for t in giulia:
             w.writerow([t.day.isoformat(), t.kind, t.description, f"{t.amount:.2f}", t.mcc,
                         t.category, t.level])
     try:
         from spark.chart import draw
-        draw(rows, OUT / "cascata.png")
+        draw(rows, paths.SIM_CHART)
     except ImportError:
         pass
 
 
 def main():
+    for m in paths.migrate():
+        print(f"Renamed {m}")
     ap = argparse.ArgumentParser()
     ap.add_argument("--users", type=int, default=1000)
     ap.add_argument("--merchants", type=int, default=1500)
-    ap.add_argument("--llm", choices=["mock", "gemini", "claude", "aperto"], default="mock")
+    ap.add_argument("--llm", choices=["mock", "gemini", "claude", "open", "aperto"], default="mock",
+                    help="mock = offline stand-in; open = open model (Groq, vLLM, Ollama...)")
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
 
@@ -215,9 +219,9 @@ def main():
             for m in random.Random(1).sample(locals_, int(len(locals_) * 0.3))}
     if args.llm != "mock":
         try:
-            llm = make_llm(args.llm)
+            llm = make_llm("aperto" if args.llm == "open" else args.llm)
         except LLMError as e:
-            raise SystemExit(f"LLM non disponibile: {e}")
+            raise SystemExit(f"LLM not available: {e}")
     else:
         llm = MockLLM()
     cat = Categorizer(chain_dictionary(), llm, seed)
@@ -228,7 +232,7 @@ def main():
     print()
     giulia = run_giulia(cat)
     save_outputs(rows, giulia)
-    print(f"\nFile salvati in {OUT}/")
+    print(f"\nFiles saved in {OUT}/")
 
 
 if __name__ == "__main__":

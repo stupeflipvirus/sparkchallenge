@@ -1,0 +1,164 @@
+date,type,description,amount,mcc,category,level
+2026-07-01,transfer_in,BONIFICO DA BIANCHI MARCO MANTENIMENTO,700.00,,Income,income
+2026-07-01,card,POS DESPAR 2231 BOLZANO,-23.18,5411,Groceries,chain dictionary
+2026-07-01,card,GLOVO*7KQ2MX MILANO,-13.07,5814,Restaurants and bars,chain dictionary
+2026-07-03,card,POS ZONA 12 SRL BOLZANO,-5.39,5812,Restaurants and bars,MCC
+2026-07-03,card,SASA BOLZANO BIGLIETTI 7781,-35.00,4111,Transport,chain dictionary
+2026-07-04,card,POS COPISTERIA UNI 2201 BZ,-3.22,7299,Other,ML model
+2026-07-05,card,POS DESPAR 2231 BOLZANO,-12.40,5411,Groceries,chain dictionary
+2026-07-05,card,POS MPREIS 418 BOLZANO,-9.64,5411,Groceries,chain dictionary
+2026-07-05,card,GLOVO*7KQ2MX MILANO,-16.02,5814,Restaurants and bars,chain dictionary
+2026-07-05,card,POS DECATHLON 330 BOLZANO,-41.37,5941,Shopping,chain dictionary
+2026-07-08,card,POS DESPAR 2231 BOLZANO,-16.85,5411,Groceries,chain dictionary
+2026-07-08,card,POS PAN.ROSSI M. 0291 BZ,-8.83,5499,Groceries,ML model
+2026-07-13,card,POS MPREIS 418 BOLZANO,-17.78,5411,Groceries,chain dictionary
+2026-07-13,card,POS CINEPLEXX 1102 BOLZANO,-23.71,7832,Leisure and going out,chain dictionary
+2026-07-14,card,POS LOUNGE NORD SNC 4410 BZ,-16.69,5813,Leisure and going out,ML model
+2026-07-16,card,POS DESPAR 2231 BOLZANO,-10.19,5411,Groceries,chain dictionary
+2026-07-16,card,POS COPISTERIA UNI 2201 BZ,-4.30,7299,Other,ML model
+2026-07-17,card,GLOVO*7KQ2MX MILANO,-8.85,5814,Restaurants and bars,chain dictionary
+2026-07-19,card,POS DESPAR 2231 BOLZANO,-6.31,5411,Groceries,chain dictionary
+2026-07-19,card,POS CAFFE WALTHER 0045 BZ,-3.64,5813,Restaurants and bars,ML model
+2026-07-20,card,POS DESPAR 2231 BOLZANO,-14.48,5411,Groceries,chain dictionary
+2026-07-20,card,POS CAFFE WALTHER 0045 BZ,-13.78,5813,Restaurants and bars,ML model
+2026-07-22,card,NETFLIX.COM 4JX81Q,-12.99,4899,Subscriptions,chain dictionary
+2026-07-23,card,POS PAN.ROSSI M. 0291 BZ,-14.41,5499,Groceries,ML model
+2026-07-24,sdd,SDD ALPENERGIE SPA,-40.10,,Home and bills,transfer/direct debit rules
+2026-07-25,card,POS CAFFE WALTHER 0045 BZ,-3.47,5813,Restaurants and bars,ML model
+2026-07-26,card,SPOTIFY P2B7HK,-11.99,5815,Subscriptions,chain dictionary
+2026-07-26,card,POS LOUNGE NORD SNC 4410 BZ,-20.69,5813,Leisure and going out,ML model
+2026-07-27,card,POS PAN.ROSSI M. 0291 BZ,-15.99,5499,Groceries,ML model
+2026-07-28,card,ILIAD ITALIA 88213,-9.99,4814,Subscriptions,chain dictionary
+2026-07-28,card,POS CAFFE WALTHER 0045 BZ,-7.04,5813,Restaurants and bars,ML model
+2026-07-30,card,POS GYM DOLOMITI SSD 0310 BZ,-39.00,7997,Subscriptions,MCC
+2026-07-30,transfer_out,AFFITTO LUGLIO VIA PIAVE 12,-480.00,,Home and bills,transfer/direct debit rules
+2026-08-01,transfer_in,BONIFICO DA BIANCHI MARCO MANTENIMENTO,700.00,,Income,income
+2026-08-01,card,POS PAN.ROSSI M. 0291 BZ,-22.13,5499,Groceries,ML model
+2026-08-02,card,POS COPISTERIA UNI 2201 BZ,-5.27,7299,Other,ML model
+2026-08-04,card,POS CAFFE WALTHER 0045 BZ,-3.95,5813,Restaurants and bars,ML model
+2026-08-05,card,POS CINEPLEXX 1102 BOLZANO,-8.44,7832,Leisure and going out,chain dictionary
+2026-08-06,card,POS MPREIS 418 BOLZANO,-18.97,5411,Groceries,chain dictionary
+2026-08-11,card,POS PAN.ROSSI M. 0291 BZ,-18.64,5499,Groceries,ML model
+2026-08-11,card,POS MPREIS 418 BOLZANO,-24.29,5411,Groceries,chain dictionary
+2026-08-13,card,POS DESPAR 2231 BOLZANO,-16.48,5411,Groceries,chain dictionary
+2026-08-14,card,POS DESPAR 2231 BOLZANO,-15.14,5411,Groceries,chain dictionary
+2026-08-14,card,POS LOUNGE NORD SNC 4410 BZ,-24.91,5813,Leisure and going out,ML model
+2026-08-14,card,SASA BOLZANO BIGLIETTI 7781,-35.00,4111,Transport,chain dictionary
+2026-08-16,card,POS CAFFE WALTHER 0045 BZ,-4.33,5813,Restaurants and bars,ML model
+2026-08-18,card,POS DESPAR 2231 BOLZANO,-16.70,5411,Groceries,chain dictionary
+2026-08-19,card,POS DESPAR 2231 BOLZANO,-9.65,5411,Groceries,chain dictionary
+2026-08-19,card,GLOVO*7KQ2MX MILANO,-11.54,5814,Restaurants and bars,chain dictionary
+2026-08-19,card,POS ZONA 12 SRL BOLZANO,-7.01,5812,Restaurants and bars,MCC
+2026-08-19,card,POS COPISTERIA UNI 2201 BZ,-4.99,7299,Other,ML model
+2026-08-20,card,POS PAN.ROSSI M. 0291 BZ,-18.43,5499,Groceries,ML model
+2026-08-20,card,POS DECATHLON 330 BOLZANO,-33.44,5941,Shopping,chain dictionary
+2026-08-21,card,POS DESPAR 2231 BOLZANO,-22.10,5411,Groceries,chain dictionary
+2026-08-21,card,GLOVO*7KQ2MX MILANO,-15.47,5814,Restaurants and bars,chain dictionary
+2026-08-22,card,NETFLIX.COM 4JX81Q,-12.99,4899,Subscriptions,chain dictionary
+2026-08-22,card,POS DESPAR 2231 BOLZANO,-13.72,5411,Groceries,chain dictionary
+2026-08-23,card,GLOVO*7KQ2MX MILANO,-12.83,5814,Restaurants and bars,chain dictionary
+2026-08-24,sdd,SDD ALPENERGIE SPA,-38.50,,Home and bills,transfer/direct debit rules
+2026-08-26,card,SPOTIFY P2B7HK,-11.99,5815,Subscriptions,chain dictionary
+2026-08-26,card,POS CAFFE WALTHER 0045 BZ,-4.00,5813,Restaurants and bars,ML model
+2026-08-28,card,ILIAD ITALIA 88213,-9.99,4814,Subscriptions,chain dictionary
+2026-08-28,card,POS CAFFE WALTHER 0045 BZ,-12.58,5813,Restaurants and bars,ML model
+2026-08-28,card,POS LOUNGE NORD SNC 4410 BZ,-10.62,5813,Leisure and going out,ML model
+2026-08-30,card,POS GYM DOLOMITI SSD 0310 BZ,-39.00,7997,Subscriptions,MCC
+2026-08-30,transfer_out,AFFITTO AGOSTO VIA PIAVE 12,-480.00,,Home and bills,transfer/direct debit rules
+2026-09-01,transfer_in,BONIFICO DA BIANCHI MARCO MANTENIMENTO,700.00,,Income,income
+2026-09-02,card,POS DESPAR 2231 BOLZANO,-11.19,5411,Groceries,chain dictionary
+2026-09-03,card,POS DESPAR 2231 BOLZANO,-7.16,5411,Groceries,chain dictionary
+2026-09-04,card,GLOVO*7KQ2MX MILANO,-12.30,5814,Restaurants and bars,chain dictionary
+2026-09-05,card,POS PAN.ROSSI M. 0291 BZ,-18.79,5499,Groceries,ML model
+2026-09-07,card,POS DESPAR 2231 BOLZANO,-24.43,5411,Groceries,chain dictionary
+2026-09-09,card,POS DESPAR 2231 BOLZANO,-15.11,5411,Groceries,chain dictionary
+2026-09-09,card,POS CAFFE WALTHER 0045 BZ,-10.82,5813,Restaurants and bars,ML model
+2026-09-09,card,SASA BOLZANO BIGLIETTI 7781,-35.00,4111,Transport,chain dictionary
+2026-09-10,card,POS DESPAR 2231 BOLZANO,-17.21,5411,Groceries,chain dictionary
+2026-09-10,card,POS CAFFE WALTHER 0045 BZ,-9.56,5813,Restaurants and bars,ML model
+2026-09-12,card,POS PAN.ROSSI M. 0291 BZ,-24.17,5499,Groceries,ML model
+2026-09-13,card,GLOVO*7KQ2MX MILANO,-12.66,5814,Restaurants and bars,chain dictionary
+2026-09-13,card,POS DECATHLON 330 BOLZANO,-33.47,5941,Shopping,chain dictionary
+2026-09-14,card,POS CAFFE WALTHER 0045 BZ,-12.51,5813,Restaurants and bars,ML model
+2026-09-15,card,POS MPREIS 418 BOLZANO,-22.40,5411,Groceries,chain dictionary
+2026-09-18,card,POS DESPAR 2231 BOLZANO,-5.63,5411,Groceries,chain dictionary
+2026-09-18,card,POS CINEPLEXX 1102 BOLZANO,-15.46,7832,Leisure and going out,chain dictionary
+2026-09-19,card,POS LOUNGE NORD SNC 4410 BZ,-14.93,5813,Leisure and going out,ML model
+2026-09-20,card,GLOVO*7KQ2MX MILANO,-13.21,5814,Restaurants and bars,chain dictionary
+2026-09-21,card,POS COPISTERIA UNI 2201 BZ,-3.80,7299,Other,ML model
+2026-09-21,card,POS COPISTERIA UNI 2201 BZ,-6.76,7299,Other,ML model
+2026-09-22,card,NETFLIX.COM 4JX81Q,-12.99,4899,Subscriptions,chain dictionary
+2026-09-23,card,POS CAFFE WALTHER 0045 BZ,-6.56,5813,Restaurants and bars,ML model
+2026-09-24,sdd,SDD ALPENERGIE SPA,-45.20,,Home and bills,transfer/direct debit rules
+2026-09-26,card,SPOTIFY P2B7HK,-11.99,5815,Subscriptions,chain dictionary
+2026-09-26,card,POS ZONA 12 SRL BOLZANO,-10.61,5812,Restaurants and bars,MCC
+2026-09-26,card,POS LOUNGE NORD SNC 4410 BZ,-17.13,5813,Leisure and going out,ML model
+2026-09-28,card,ILIAD ITALIA 88213,-9.99,4814,Subscriptions,chain dictionary
+2026-09-28,card,POS PAN.ROSSI M. 0291 BZ,-11.80,5499,Groceries,ML model
+2026-09-28,card,POS MPREIS 418 BOLZANO,-12.56,5411,Groceries,chain dictionary
+2026-09-30,card,POS GYM DOLOMITI SSD 0310 BZ,-39.00,7997,Subscriptions,MCC
+2026-09-30,transfer_out,AFFITTO SETTEMBRE VIA PIAVE 12,-480.00,,Home and bills,transfer/direct debit rules
+2026-10-01,transfer_in,BONIFICO DA BIANCHI MARCO MANTENIMENTO,700.00,,Income,income
+2026-10-03,card,POS LOUNGE NORD SNC 4410 BZ,-12.31,5813,Leisure and going out,ML model
+2026-10-04,card,POS CAFFE WALTHER 0045 BZ,-8.67,5813,Restaurants and bars,ML model
+2026-10-04,card,POS CAFFE WALTHER 0045 BZ,-7.96,5813,Restaurants and bars,ML model
+2026-10-06,card,POS DESPAR 2231 BOLZANO,-15.79,5411,Groceries,chain dictionary
+2026-10-06,card,POS DESPAR 2231 BOLZANO,-16.09,5411,Groceries,chain dictionary
+2026-10-06,card,GLOVO*7KQ2MX MILANO,-9.22,5814,Restaurants and bars,chain dictionary
+2026-10-06,card,POS CINEPLEXX 1102 BOLZANO,-18.01,7832,Leisure and going out,chain dictionary
+2026-10-06,card,SASA BOLZANO BIGLIETTI 7781,-35.00,4111,Transport,chain dictionary
+2026-10-07,card,POS COPISTERIA UNI 2201 BZ,-12.42,7299,Other,ML model
+2026-10-09,card,POS PAN.ROSSI M. 0291 BZ,-11.06,5499,Groceries,ML model
+2026-10-10,card,POS MPREIS 418 BOLZANO,-13.32,5411,Groceries,chain dictionary
+2026-10-11,card,POS DESPAR 2231 BOLZANO,-13.43,5411,Groceries,chain dictionary
+2026-10-11,card,POS DESPAR 2231 BOLZANO,-16.44,5411,Groceries,chain dictionary
+2026-10-11,card,POS CAFFE WALTHER 0045 BZ,-8.09,5813,Restaurants and bars,ML model
+2026-10-11,card,POS LOUNGE NORD SNC 4410 BZ,-19.71,5813,Leisure and going out,ML model
+2026-10-11,card,POS COPISTERIA UNI 2201 BZ,-6.33,7299,Other,ML model
+2026-10-12,card,POS DESPAR 2231 BOLZANO,-12.18,5411,Groceries,chain dictionary
+2026-10-12,card,POS PAN.ROSSI M. 0291 BZ,-8.95,5499,Groceries,ML model
+2026-10-14,card,GLOVO*7KQ2MX MILANO,-6.36,5814,Restaurants and bars,chain dictionary
+2026-10-15,card,POS UNTERHOFER KG 7731 BZ,-21.96,7299,Other,ML model
+2026-10-19,card,POS DECATHLON 330 BOLZANO,-33.84,5941,Shopping,chain dictionary
+2026-10-20,card,POS PAN.ROSSI M. 0291 BZ,-18.92,5499,Groceries,ML model
+2026-10-20,card,POS CAFFE WALTHER 0045 BZ,-12.71,5813,Restaurants and bars,ML model
+2026-10-21,card,POS ZONA 12 SRL BOLZANO,-10.79,5812,Restaurants and bars,MCC
+2026-10-22,card,NETFLIX.COM 4JX81Q,-13.99,4899,Subscriptions,chain dictionary
+2026-10-22,card,GLOVO*7KQ2MX MILANO,-12.45,5814,Restaurants and bars,chain dictionary
+2026-10-23,card,POS CAFFE WALTHER 0045 BZ,-12.15,5813,Restaurants and bars,ML model
+2026-10-24,sdd,SDD ALPENERGIE SPA,-42.00,,Home and bills,transfer/direct debit rules
+2026-10-25,card,POS DESPAR 2231 BOLZANO,-8.53,5411,Groceries,chain dictionary
+2026-10-26,card,SPOTIFY P2B7HK,-11.99,5815,Subscriptions,chain dictionary
+2026-10-26,card,POS MPREIS 418 BOLZANO,-14.84,5411,Groceries,chain dictionary
+2026-10-28,card,ILIAD ITALIA 88213,-9.99,4814,Subscriptions,chain dictionary
+2026-10-28,card,POS PAN.ROSSI M. 0291 BZ,-15.75,5499,Groceries,ML model
+2026-10-30,card,POS GYM DOLOMITI SSD 0310 BZ,-39.00,7997,Subscriptions,MCC
+2026-10-30,transfer_out,AFFITTO OTTOBRE VIA PIAVE 12,-480.00,,Home and bills,transfer/direct debit rules
+2026-10-31,card,POS CINEPLEXX 1102 BOLZANO,-21.47,7832,Leisure and going out,chain dictionary
+2026-10-31,card,POS COPISTERIA UNI 2201 BZ,-8.25,7299,Other,ML model
+2026-11-01,transfer_in,BONIFICO DA BIANCHI MARCO MANTENIMENTO,700.00,,Income,income
+2026-11-02,card,GLOVO*7KQ2MX MILANO,-8.38,5814,Restaurants and bars,chain dictionary
+2026-11-02,card,POS LOUNGE NORD SNC 4410 BZ,-24.15,5813,Leisure and going out,ML model
+2026-11-02,card,POS UNTERHOFER KG 7731 BZ,-18.90,7299,Shopping,your correction
+2026-11-04,card,POS LOUNGE NORD SNC 4410 BZ,-24.62,5813,Leisure and going out,ML model
+2026-11-05,card,POS DESPAR 2231 BOLZANO,-19.53,5411,Groceries,chain dictionary
+2026-11-07,card,POS COPISTERIA UNI 2201 BZ,-6.41,7299,Other,ML model
+2026-11-08,card,GLOVO*7KQ2MX MILANO,-5.66,5814,Restaurants and bars,chain dictionary
+2026-11-08,card,POS LOUNGE NORD SNC 4410 BZ,-24.20,5813,Leisure and going out,ML model
+2026-11-09,card,POS PAN.ROSSI M. 0291 BZ,-19.15,5499,Groceries,ML model
+2026-11-10,transfer_in,STIPENDIO OTTOBRE 2026,412.00,,Income,income
+2026-11-10,card,POS DESPAR 2231 BOLZANO,-12.65,5411,Groceries,chain dictionary
+2026-11-10,card,POS ZONA 12 SRL BOLZANO,-14.50,5812,Restaurants and bars,MCC
+2026-11-10,card,POS CINEPLEXX 1102 BOLZANO,-19.43,7832,Leisure and going out,chain dictionary
+2026-11-12,card,POS DESPAR 2231 BOLZANO,-19.14,5411,Groceries,chain dictionary
+2026-11-12,card,POS MPREIS 418 BOLZANO,-19.13,5411,Groceries,chain dictionary
+2026-11-12,card,SASA BOLZANO BIGLIETTI 7781,-35.00,4111,Transport,chain dictionary
+2026-11-14,card,POS DESPAR 2231 BOLZANO,-11.48,5411,Groceries,chain dictionary
+2026-11-14,card,GLOVO*7KQ2MX MILANO,-7.50,5814,Restaurants and bars,chain dictionary
+2026-11-14,card,POS COPISTERIA UNI 2201 BZ,-5.59,7299,Other,ML model
+2026-11-15,card,POS PAN.ROSSI M. 0291 BZ,-17.12,5499,Groceries,ML model
+2026-11-15,card,GLOVO*7KQ2MX MILANO,-6.84,5814,Restaurants and bars,chain dictionary
+2026-11-17,card,POS PAN.ROSSI M. 0291 BZ,-6.40,5499,Groceries,ML model
+2026-11-17,card,GLOVO*7KQ2MX MILANO,-9.97,5814,Restaurants and bars,chain dictionary
+2026-11-17,card,GLOVO*7KQ2MX MILANO,-8.85,5814,Restaurants and bars,chain dictionary
+2026-11-18,card,GLOVO*7KQ2MX MILANO,-9.50,5814,Restaurants and bars,chain dictionary

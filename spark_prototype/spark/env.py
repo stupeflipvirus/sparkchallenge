@@ -20,7 +20,7 @@ PROVIDERS = {
     "gemini": {"key": "GEMINI_API_KEY", "prefix": "AIza", "name": "Google Gemini"},
     "claude": {"key": "ANTHROPIC_API_KEY", "prefix": "sk-ant-", "name": "Anthropic Claude"},
     # open-weight model behind an OpenAI-compatible API: Groq, OpenRouter, vLLM, Ollama...
-    "aperto": {"key": "OPEN_LLM_API_KEY", "prefix": "", "name": "Modello aperto (Groq...)"},
+    "aperto": {"key": "OPEN_LLM_API_KEY", "prefix": "", "name": "Open model (Groq...)"},
 }
 
 
@@ -75,7 +75,7 @@ def key_status(name=KEY):
     key = from_file or os.environ.get(name)
     if not key:
         return {"set": False}
-    return {"set": True, "source": ".env" if from_file else "variabile d'ambiente",
+    return {"set": True, "source": ".env" if from_file else "environment variable",
             "hint": f"{key[:6]}…{key[-4:]}" if len(key) > 14 else "•••"}
 
 

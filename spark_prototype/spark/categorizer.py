@@ -21,8 +21,8 @@ from .config import (CROWD_VOTES_TO_LEARN, LLM_BATCH_SIZE, MCC_UNAMBIGUOUS,
                      ML_CONFIDENCE_THRESHOLD, SDD_CREDITORS)
 from .normalize import merchant_name
 
-LEVELS = ["correzione utente", "dizionario catene", "cache esercenti", "regole bonifici/SDD",
-          "MCC", "modello ML", "LLM (batch notturno)"]
+LEVELS = ["your correction", "chain dictionary", "shop memory", "transfer/direct debit rules",
+          "MCC", "ML model", "LLM (nightly batch)"]
 
 RENT = re.compile(r"\b(AFFITTO|LOCAZIONE|CANONE)\b")
 
@@ -93,7 +93,7 @@ class Categorizer:
         to_ml = []
         for tx in txs:
             if tx.amount >= 0:          # income is not a spending category
-                tx.category, tx.level = "Entrate", "entrata"
+                tx.category, tx.level = "Income", "income"
                 continue
             key = self.cache_key(tx)
             if (tx.user, key) in self.personal:
@@ -110,11 +110,11 @@ class Categorizer:
                 tx.category, tx.level = self.cache[key][0], LEVELS[2]
                 continue
             if tx.kind == "transfer_out":
-                tx.category = "Casa e bollette" if RENT.search(tx.description) else "Altro"
+                tx.category = "Home and bills" if RENT.search(tx.description) else "Other"
                 tx.level = LEVELS[3]
                 continue
             if tx.kind == "sdd":
-                tx.category, tx.level = SDD_CREDITORS.get(tx.counterparty, "Altro"), LEVELS[3]
+                tx.category, tx.level = SDD_CREDITORS.get(tx.counterparty, "Other"), LEVELS[3]
                 continue
             if tx.mcc in MCC_UNAMBIGUOUS:
                 tx.category, tx.level = MCC_UNAMBIGUOUS[tx.mcc], LEVELS[4]
@@ -132,7 +132,7 @@ class Categorizer:
             if conf >= ML_CONFIDENCE_THRESHOLD:
                 tx.category, tx.level = cat, LEVELS[5]
             else:
-                tx.category, tx.level = "Altro", LEVELS[6]   # provisional until tonight
+                tx.category, tx.level = "Other", LEVELS[6]   # provisional until tonight
                 self.pending[key].append(tx)
         self.nightly_llm()
 
@@ -161,4 +161,4 @@ class Categorizer:
         self.votes[key][category] += 1
         top, n = self.votes[key].most_common(1)[0]
         if n >= CROWD_VOTES_TO_LEARN and top == category and key in self.meta:
-            self.cache[key] = (category, "correzioni")
+            self.cache[key] = (category, "corrections")

@@ -20,19 +20,21 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 from spark.env import PROVIDERS, key_status, provider, read_env, set_value
 
-HERE = Path(__file__).parent
-IN = HERE / "input"
-OUT = HERE / "output"
+from spark import paths
+
+HERE = paths.HERE
+IN = paths.IN
+OUT = paths.OUT
 PAGE = HERE / "dashboard.html"
 HOST, PORT = "127.0.0.1", 8765
 
 # What each upload slot becomes inside input/.
 SLOTS = {
     "csv": None,                                # keeps its own name, must end in .csv
-    "labels": "etichette_compilate.xlsx",
+    "labels": paths.LABELS_FILLED.name,
     "answers": "llm_answers.json",
 }
-CORRECTIONS = "correzioni.json"                 # written by the dashboard, read by run_real.py
+CORRECTIONS = paths.CORRECTIONS.name            # written by the dashboard, read by run_real.py
 DEPS = ["numpy", "scipy", "sklearn", "matplotlib", "openpyxl"]
 _run_lock = threading.Lock()
 
@@ -63,7 +65,7 @@ def status():
     labels = IN / SLOTS["labels"]
     answers = IN / SLOTS["answers"]
     outputs = {}
-    for sub in ("reale", "simulazione"):
+    for sub in ("real", "simulation"):
         d = OUT / sub
         outputs[sub] = [file_info(p) for p in sorted(d.iterdir())] if d.exists() else []
     return {
@@ -94,7 +96,7 @@ def llm_status():
     models = {"gemini": env.get("GEMINI_MODEL") or DEFAULT_GEMINI_MODEL,
               "claude": env.get("SPARK_LLM_MODEL") or DEFAULT_MODEL,
               "aperto": env.get("OPEN_LLM_MODEL") or DEFAULT_OPEN_MODEL}
-    cache = OUT / "reale" / "risposte_llm_cache.json"
+    cache = paths.LLM_CACHE
     try:
         cached = len(json.loads(cache.read_text(encoding="utf-8"))) if cache.exists() else 0
     except (OSError, ValueError):
@@ -105,7 +107,7 @@ def llm_status():
 
 
 def osm_status():
-    folder = OUT / "reale" / "osm"
+    folder = paths.OSM_DIR
     files = []
     for f in sorted(folder.glob("*.json")) if folder.exists() else []:
         try:
@@ -120,18 +122,18 @@ def osm_status():
 def set_cities(raw):
     cities = ", ".join(c.strip() for c in raw.decode("utf-8", "replace").split(",") if c.strip())
     if not cities or len(cities) > 300:
-        raise ValueError("Scrivi una o più città separate da virgola, es. Alto Adige, Milano.")
+        raise ValueError("Write one or more comma-separated cities, e.g. Alto Adige, Milano.")
     set_value("OSM_CITIES", cities)
 
 
 def set_key(prov, raw):
     if prov not in PROVIDERS:
-        raise ValueError("Provider sconosciuto.")
+        raise ValueError("Unknown provider.")
     conf = PROVIDERS[prov]
     key = raw.decode("utf-8", "replace").strip()
     if key and (not key.startswith(conf["prefix"]) or any(c.isspace() for c in key) or len(key) < 20):
-        raise ValueError(f"Non sembra una chiave {conf['name']}: deve iniziare con "
-                         f"{conf['prefix']} e non avere spazi.")
+        raise ValueError(f"This does not look like a {conf['name']} key: it must start with "
+                         f"{conf['prefix']} and contain no spaces.")
     set_value(conf["key"], key)
     if key:
         set_value("LLM_PROVIDER", prov)
@@ -141,11 +143,11 @@ def save_upload(slot, filename, data):
     IN.mkdir(exist_ok=True)
     if slot == "csv":
         if not filename.lower().endswith(".csv"):
-            raise ValueError("Serve un file .csv (l'export di Revolut).")
+            raise ValueError("A .csv file is needed (the Revolut export).")
         # Only one CSV may live in input/: older ones go to input/archivio/, never deleted.
         old = list(IN.glob("*.csv"))
         if old:
-            arch = IN / "archivio"
+            arch = paths.ARCHIVE
             arch.mkdir(exist_ok=True)
             stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
             for p in old:
@@ -153,18 +155,18 @@ def save_upload(slot, filename, data):
         target = IN / Path(filename).name
     elif slot == "labels":
         if not filename.lower().endswith(".xlsx"):
-            raise ValueError("Le etichette devono essere un file .xlsx.")
+            raise ValueError("Labels must be an .xlsx file.")
         target = IN / SLOTS["labels"]
     elif slot == "answers":
         try:
             parsed = json.loads(data.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError) as e:
-            raise ValueError(f"JSON non valido: {e}")
+            raise ValueError(f"Invalid JSON: {e}")
         if not isinstance(parsed, dict) or "answers" not in parsed:
-            raise ValueError('Il JSON deve avere la forma {"answers": {"NEGOZIO": "Categoria"}}.')
+            raise ValueError('The JSON must look like {"answers": {"SHOP": "Category"}}.')
         target = IN / SLOTS["answers"]
     else:
-        raise ValueError("Tipo di file sconosciuto.")
+        raise ValueError("Unknown file type.")
     target.write_bytes(data)
     return target.name
 
@@ -175,9 +177,9 @@ def remove_input(slot):
     elif slot == "answers":
         p = IN / SLOTS["answers"]
     else:
-        raise ValueError("Si possono togliere solo etichette o risposte LLM.")
+        raise ValueError("Only labels or LLM answers can be removed.")
     if p.exists():
-        arch = IN / "archivio"
+        arch = paths.ARCHIVE
         arch.mkdir(exist_ok=True)
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
         shutil.move(str(p), arch / f"{p.stem}_{stamp}{p.suffix}")
@@ -192,9 +194,9 @@ def run_script(mode, users=None, llm=False, osm=False, profile=False):
         if users:
             cmd += ["--users", str(int(users))]
     else:
-        raise ValueError("Modalità sconosciuta.")
+        raise ValueError("Unknown mode.")
     if not _run_lock.acquire(blocking=False):
-        raise ValueError("Uno script sta già girando, aspetta che finisca.")
+        raise ValueError("A script is already running, wait for it to finish.")
     try:
         started = datetime.now()
         proc = subprocess.run(cmd, cwd=HERE, capture_output=True, text=True, timeout=900,
@@ -204,8 +206,8 @@ def run_script(mode, users=None, llm=False, osm=False, profile=False):
     finally:
         _run_lock.release()
     if mode == "sim" and proc.returncode == 0:
-        (OUT / "simulazione").mkdir(parents=True, exist_ok=True)
-        (OUT / "simulazione" / "risultato_console.txt").write_text(proc.stdout, encoding="utf-8")
+        paths.SIM.mkdir(parents=True, exist_ok=True)
+        paths.SIM_REPORT.write_text(proc.stdout, encoding="utf-8")
     result = {"ok": proc.returncode == 0, "code": proc.returncode, "seconds": round(secs, 1),
               "command": " ".join(["python"] + cmd[1:]), "stdout": proc.stdout,
               "stderr": proc.stderr}
@@ -233,14 +235,14 @@ def save_correction(raw):
     try:
         body = json.loads(raw.decode("utf-8"))
     except (UnicodeDecodeError, ValueError):
-        raise ValueError("Richiesta non valida.")
+        raise ValueError("Invalid request.")
     key, cat = str(body.get("key", "")).strip(), str(body.get("cat", "")).strip()
     if not key:
-        raise ValueError("Negozio mancante.")
+        raise ValueError("Missing shop.")
     tax = taxonomy()
     main, _, sub = (x.strip() for x in cat.partition(">"))
     if cat and (main not in tax or (sub and sub not in tax[main])):
-        raise ValueError("Categoria sconosciuta.")
+        raise ValueError("Unknown category.")
     data = read_corrections()
     if cat:
         data[key] = cat
@@ -254,7 +256,7 @@ def save_correction(raw):
 
 def real_summary():
     """Numbers for the result cards, read back from the Excel file run_real.py wrote."""
-    path = OUT / "reale" / "transazioni_categorizzate.xlsx"
+    path = paths.CATEGORIZED
     if not path.exists():
         return None
     from openpyxl import load_workbook
@@ -285,15 +287,15 @@ def real_summary():
         key = day.strftime("%Y-%m") if day else "?"
         if amount < 0:
             out_total += -amount
-            spend_cat[cat or "Senza categoria"] += -amount
-            spend_sub[cat or "Senza categoria"][sub or "Non specificata"] += -amount
+            spend_cat[cat or "Uncategorized"] += -amount
+            spend_sub[cat or "Uncategorized"][sub or "Unspecified"] += -amount
             shops_sub[(cat, sub)][desc] += 1
             spend_month[key] += -amount
             if kind == "card":
                 levels[level or "?"] += 1
-                if level == "da verificare":
+                if level in ("to review", "da verificare"):
                     unknown[desc] += 1
-                if ok in ("sì", "NO"):
+                if ok in ("yes", "sì", "NO"):
                     verdict[ok] += 1
         else:
             in_total += amount
@@ -314,10 +316,10 @@ def real_summary():
         "months": [[m, round(spend_month[m], 2), round(income_month[m], 2)] for m in months],
         "unknown": unknown.most_common(12),
         "shops": sorted(({**v, "total": round(v["total"], 2)} for v in shops.values()),
-                        key=lambda v: (v["level"] != "da verificare", -v["n"], -v["total"])),
+                        key=lambda v: (v["level"] not in ("to review", "da verificare"), -v["n"], -v["total"])),
         "corrections": read_corrections(),
         "taxonomy": taxonomy(),
-        "accuracy": {"right": verdict["sì"], "wrong": verdict["NO"]} if verdict else None,
+        "accuracy": {"right": verdict["yes"] + verdict["sì"], "wrong": verdict["NO"]} if verdict else None,
     }
 
 
@@ -354,7 +356,7 @@ class Handler(BaseHTTPRequestHandler):
             rel = unquote(url.path[len("/output/"):])
             target = (OUT / rel).resolve()
             if OUT.resolve() not in target.parents or not target.is_file():
-                return self._error("File non trovato.", 404)
+                return self._error("File not found.", 404)
             ctype = {".png": "image/png", ".csv": "text/csv; charset=utf-8",
                      ".txt": "text/plain; charset=utf-8",
                      ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -362,7 +364,7 @@ class Handler(BaseHTTPRequestHandler):
             extra = {} if target.suffix == ".png" else {
                 "Content-Disposition": f'attachment; filename="{target.name}"'}
             return self._send(200, target.read_bytes(), ctype, extra)
-        self._error("Pagina non trovata.", 404)
+        self._error("Page not found.", 404)
 
     def do_POST(self):
         url = urlparse(self.path)
@@ -372,7 +374,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if url.path == "/api/upload":
                 if not data:
-                    raise ValueError("File vuoto.")
+                    raise ValueError("Empty file.")
                 name = save_upload(q.get("slot"), unquote(q.get("name", "")), data)
                 return self._send(200, {"ok": True, "saved": name, "status": status()})
             if url.path == "/api/remove":
@@ -385,7 +387,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, {"ok": True, "status": status()})
             if url.path == "/api/provider":
                 if q.get("p") not in PROVIDERS:
-                    raise ValueError("Provider sconosciuto.")
+                    raise ValueError("Unknown provider.")
                 set_value("LLM_PROVIDER", q["p"])
                 return self._send(200, {"ok": True, "status": status()})
             if url.path == "/api/key":
@@ -397,24 +399,26 @@ class Handler(BaseHTTPRequestHandler):
                 res["status"] = status()
                 return self._send(200, res)
         except subprocess.TimeoutExpired:
-            return self._error("Lo script ha superato i 15 minuti ed è stato fermato.")
+            return self._error("The script ran for more than 15 minutes and was stopped.")
         except ValueError as e:
             return self._error(str(e))
-        self._error("Azione sconosciuta.", 404)
+        self._error("Unknown action.", 404)
 
 
 def main():
+    for m in paths.migrate():
+        print(f"Renamed {m}")
     try:
         server = ThreadingHTTPServer((HOST, PORT), Handler)
     except OSError:
-        sys.exit(f"La porta {PORT} è occupata: forse la dashboard è già aperta su http://{HOST}:{PORT}")
+        sys.exit(f"Port {PORT} is busy: the dashboard may already be open at http://{HOST}:{PORT}")
     url = f"http://{HOST}:{PORT}"
-    print(f"Dashboard SparkLens su {url}  (Ctrl+C per chiudere)")
+    print(f"SparkLens dashboard at {url}  (Ctrl+C to close)")
     threading.Timer(0.6, lambda: webbrowser.open(url)).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\nDashboard chiusa.")
+        print("\nDashboard closed.")
 
 
 if __name__ == "__main__":

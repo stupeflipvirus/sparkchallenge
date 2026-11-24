@@ -17,19 +17,19 @@ class MockLLM:
     """
 
     KNOWLEDGE = {
-        "Spesa alimentare": ["PANIFICIO", "PAN", "FORNO", "BAECKEREI", "BACKEREI", "ALIMENTARI",
+        "Groceries": ["PANIFICIO", "PAN", "FORNO", "BAECKEREI", "BACKEREI", "ALIMENTARI",
                              "MARKET", "FRUTTA", "MACELLERIA", "METZGEREI", "SALUMERIA", "DROGHERIA"],
-        "Ristoranti e bar": ["RISTORANTE", "TRATTORIA", "OSTERIA", "PIZZERIA", "PIZZ", "GASTHAUS",
+        "Restaurants and bars": ["RISTORANTE", "TRATTORIA", "OSTERIA", "PIZZERIA", "PIZZ", "GASTHAUS",
                              "BAR", "CAFFE", "CAFE", "GELATERIA", "PASTICCERIA", "KONDITOREI", "SUSHI"],
-        "Svago e uscite": ["PUB", "DISCO", "CLUB", "LOUNGE", "BIRRERIA", "BOWLING", "ESCAPE",
+        "Leisure and going out": ["PUB", "DISCO", "CLUB", "LOUNGE", "BIRRERIA", "BOWLING", "ESCAPE",
                            "KARTING", "TEATRO", "LASERGAME", "CINEMA"],
-        "Trasporti": ["CARBURANTI", "PARCHEGGIO", "PARK", "TAXI", "GARAGE", "BIKE"],
+        "Transport": ["CARBURANTI", "PARCHEGGIO", "PARK", "TAXI", "GARAGE", "BIKE"],
         "Shopping": ["ABBIGLIAMENTO", "CALZATURE", "SPORT", "FERRAMENTA", "LIBRERIA", "BOUTIQUE",
                      "MODA", "ELETTRONICA"],
-        "Altro": ["PARRUCCHIERE", "LAVANDERIA", "FRISEUR", "COPISTERIA", "TABACCHI"],
+        "Other": ["PARRUCCHIERE", "LAVANDERIA", "FRISEUR", "COPISTERIA", "TABACCHI"],
     }
-    MCC_GUESS = {"5499": "Spesa alimentare", "5813": "Ristoranti e bar", "5999": "Shopping",
-                 "5311": "Shopping", "5712": "Shopping", "7299": "Altro", "7999": "Svago e uscite"}
+    MCC_GUESS = {"5499": "Groceries", "5813": "Restaurants and bars", "5999": "Shopping",
+                 "5311": "Shopping", "5712": "Shopping", "7299": "Other", "7999": "Leisure and going out"}
 
     def classify_batch(self, items):
         """items: list of (merchant_name, mcc) -> list of categories."""
@@ -41,7 +41,7 @@ class MockLLM:
                 if any(t in words for t in tokens):
                     found = cat
                     break
-            out.append(found or MCC_UNAMBIGUOUS.get(mcc) or self.MCC_GUESS.get(mcc, "Altro"))
+            out.append(found or MCC_UNAMBIGUOUS.get(mcc) or self.MCC_GUESS.get(mcc, "Other"))
         return out
 
 
@@ -65,12 +65,12 @@ class _RealLLM:
     key_name = ""
     install = ""
 
-    def __init__(self, model=None, labels=None, unknown="Altro", context=None):
+    def __init__(self, model=None, labels=None, unknown="Other", context=None):
         from .env import load_env
         load_env()
         if self.key_name and not os.environ.get(self.key_name):
-            raise LLMError(f"Manca la chiave API: mettila in spark_prototype/.env "
-                           f"({self.key_name}=...) o dalla dashboard.")
+            raise LLMError(f"Missing API key: put it in spark_prototype/.env "
+                           f"({self.key_name}=...) or in the dashboard.")
         self.labels = list(labels or CATEGORIES)
         self.unknown = unknown              # returned when the model says it can't tell
         self.context = context or (
@@ -147,7 +147,7 @@ class GeminiLLM(_RealLLM):
             from google import genai
             from google.genai import errors, types
         except ImportError:
-            raise LLMError("Manca la libreria: esegui  pip install google-genai")
+            raise LLMError("Missing library: run  pip install google-genai")
         self.types, self.errors = types, errors
         self.client = genai.Client(api_key=os.environ[self.key_name])
         self.model = model or os.environ.get("GEMINI_MODEL", DEFAULT_GEMINI_MODEL)
@@ -167,14 +167,14 @@ class GeminiLLM(_RealLLM):
             )
         except self.errors.ClientError as e:
             if e.code in (400, 401, 403) and "API key" in str(e):
-                raise LLMError("La chiave Gemini non è valida. Controllala nel file .env.")
+                raise LLMError("The Gemini key is not valid. Check it in the .env file.")
             if e.code == 404:
-                raise LLMError(f"Modello '{self.model}' non trovato. Controlla GEMINI_MODEL.")
+                raise LLMError(f"Model '{self.model}' not found. Check GEMINI_MODEL.")
             if e.code == 429:
-                raise LLMError("Troppe richieste o limite gratuito superato (429). Riprova più tardi.")
-            raise LLMError(f"Errore dell'API Gemini ({e.code}): {e.message}")
+                raise LLMError("Too many requests or free limit exceeded (429). Try again later.")
+            raise LLMError(f"Gemini API error ({e.code}): {e.message}")
         except self.errors.ServerError as e:
-            raise LLMError(f"Gemini non risponde ({e.code}). Riprova più tardi.")
+            raise LLMError(f"Gemini is not responding ({e.code}). Try again later.")
         except OSError:
             raise LLMError("Nessuna connessione con l'API. Controlla internet.")
         return resp.text
@@ -189,7 +189,7 @@ class ClaudeLLM(_RealLLM):
         try:
             import anthropic  # imported here so the mock path has no dependency
         except ImportError:
-            raise LLMError("Manca la libreria: esegui  pip install anthropic")
+            raise LLMError("Missing library: run  pip install anthropic")
         self.anthropic = anthropic
         self.client = anthropic.Anthropic()
         self.model = model or os.environ.get("SPARK_LLM_MODEL", DEFAULT_MODEL)
@@ -207,15 +207,15 @@ class ClaudeLLM(_RealLLM):
                 messages=[{"role": "user", "content": lines}],
             )
         except self.anthropic.AuthenticationError:
-            raise LLMError("La chiave API non è valida (401). Controllala nel file .env.")
+            raise LLMError("The API key is not valid (401). Check it in the .env file.")
         except self.anthropic.PermissionDeniedError:
-            raise LLMError("La chiave non ha accesso a questo modello (403).")
+            raise LLMError("The key has no access to this model (403).")
         except self.anthropic.NotFoundError:
-            raise LLMError(f"Modello '{self.model}' non trovato. Controlla SPARK_LLM_MODEL.")
+            raise LLMError(f"Model '{self.model}' not found. Check SPARK_LLM_MODEL.")
         except self.anthropic.RateLimitError:
-            raise LLMError("Troppe richieste o credito esaurito (429). Riprova più tardi.")
+            raise LLMError("Too many requests or credit used up (429). Try again later.")
         except self.anthropic.APIStatusError as e:
-            raise LLMError(f"Errore dell'API ({e.status_code}): {e.message}")
+            raise LLMError(f"API error ({e.status_code}): {e.message}")
         except self.anthropic.APIConnectionError:
             raise LLMError("Nessuna connessione con l'API. Controlla internet.")
         if msg.stop_reason != "end_turn":       # refusal or cut off: leave the batch unknown
@@ -242,8 +242,8 @@ class OpenModelLLM(_RealLLM):
         self.url = os.environ.get("OPEN_LLM_URL", DEFAULT_OPEN_URL).rstrip("/")
         self.key = os.environ.get("OPEN_LLM_API_KEY", "")
         if "groq.com" in self.url and not self.key:
-            raise LLMError("Manca la chiave Groq: incollala nella dashboard o scrivi "
-                           "OPEN_LLM_API_KEY=gsk_... nel file .env.")
+            raise LLMError("Missing Groq key: paste it in the dashboard or write "
+                           "OPEN_LLM_API_KEY=gsk_... in the .env file.")
         super().__init__(model, **kw)
         self.model = model or os.environ.get("OPEN_LLM_MODEL", DEFAULT_OPEN_MODEL)
         self.reasoning = os.environ.get("OPEN_LLM_REASONING", "")   # e.g. low | none
@@ -269,7 +269,7 @@ class OpenModelLLM(_RealLLM):
             return None, (e.code, e.read().decode("utf-8", "replace")[:300],
                           e.headers.get("retry-after"))
         except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
-            raise LLMError(f"Server del modello non raggiungibile su {self.url} "
+            raise LLMError(f"Model server not reachable at {self.url} "
                            f"({getattr(e, 'reason', e)}).")
 
     def _call(self, system, lines):
@@ -292,7 +292,7 @@ class OpenModelLLM(_RealLLM):
                 wait = min(90.0, float(err[2] or 20))
             except ValueError:
                 wait = 20.0
-            print(f"  limite del piano gratuito: aspetto {wait:.0f} s e riprovo...", flush=True)
+            print(f"  free plan limit: waiting {wait:.0f} s and retrying...", flush=True)
             time.sleep(wait + 1)
             data, err = self._post(body)
         if err and err[0] == 400 and self.json_mode == "json_schema" and "response_format" in err[1]:
@@ -301,13 +301,13 @@ class OpenModelLLM(_RealLLM):
         if err:
             code, detail = err[0], err[1]
             if code in (401, 403):
-                raise LLMError("La chiave del servizio non è valida. Controlla OPEN_LLM_API_KEY.")
+                raise LLMError("The service key is not valid. Check OPEN_LLM_API_KEY.")
             if code == 404:
-                raise LLMError(f"Modello '{self.model}' non trovato su {self.url}. "
-                               "Controlla OPEN_LLM_MODEL.")
+                raise LLMError(f"Model '{self.model}' not found at {self.url}. "
+                               "Check OPEN_LLM_MODEL.")
             if code == 429:
-                raise LLMError("Limite del piano gratuito raggiunto (429). Riprova tra un po'.")
-            raise LLMError(f"Errore del server del modello ({code}): {detail}")
+                raise LLMError("Free plan limit reached (429). Try again in a while.")
+            raise LLMError(f"Model server error ({code}): {detail}")
         choice = (data.get("choices") or [{}])[0]
         if choice.get("finish_reason") not in (None, "stop"):
             return None                     # cut off: leave the batch unknown

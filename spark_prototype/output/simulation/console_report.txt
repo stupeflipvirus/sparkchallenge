@@ -1,0 +1,97 @@
+══════════════════════════════════════════════════════════════════════════════
+PART 1 · THE CASCADE ON 1,000 SYNTHETIC USERS
+══════════════════════════════════════════════════════════════════════════════
+Share of transactions resolved at each level (cheapest to most expensive):
+
+Level                               July      August   September     October
+──────────────────────────────────────────────────────────────────────────────
+your correction                    0.6%        0.9%        1.0%        1.1% 
+chain dictionary                  32.2%       31.7%       32.1%       32.0% 
+shop memory                       26.2%       27.0%       28.1%       28.2% 
+transfer/direct debit rules        4.2%        4.2%        4.2%        4.2% 
+MCC                               25.5%       25.8%       25.0%       25.1% 
+ML model                          10.9%       10.5%        9.6%        9.4% 
+LLM (nightly batch)                0.4%        0.0%        0.1%        0.0% 
+──────────────────────────────────────────────────────────────────────────────
+Transactions                      43,951      43,945      43,974      43,957
+Accuracy                          98.6%       99.6%       99.8%       99.8% 
+Shops sent to the LLM                114          19          10           3
+LLM requests                          22          13           9           3
+
+Speed: about 370,558 transactions per second on an ordinary CPU, no GPU.
+The LLM cost is per shop, not per transaction: from 114 shops in the first month to 3 in the last, with the same users.
+Estimated LLM volume over 4 months: ~70,500 input tokens and ~28,200 output tokens (50 shops per request).
+For the cost: multiply by the price of the chosen model.
+
+Accuracy by level in the last month:
+  your correction              100.0%
+  chain dictionary             100.0%
+  shop memory                   99.6%
+  transfer/direct debit rules  100.0%
+  MCC                           99.8%
+  ML model                     100.0%
+  LLM (nightly batch)           66.7%
+
+Warning: synthetic data. The percentages show how the mechanism works,
+not how it would perform on real customers: that must be measured in a pilot.
+
+══════════════════════════════════════════════════════════════════════════════
+PART 2 · GIULIA, THE DASHBOARD USER (today is 18 November 2026)
+══════════════════════════════════════════════════════════════════════════════
+Corrections Giulia made in October:
+  Unterhofer: from "Other" to "Shopping"
+
+01 · BALANCE
+  Account balance                     €942.30
+  Fixed costs still due              −€596.97
+  Safe to spend                       €345.33  (until 30/11, about €26.56 a day)
+
+02 · NOVEMBER BUDGET (so far)
+  Groceries                    €124.60 / €180.00
+  Restaurants and bars          €71.20 / €90.00
+  Leisure and going out         €92.40 / €80.00  ← over budget
+  Transport                     €35.00 / €40.00
+  Shopping                      €18.90 / €60.00
+  Other                         €12.00 / €40.00
+  Total                        €354.10 / €490.00
+
+  One example per shop in November, with the level that categorized it:
+  02/11 GLOVO*7KQ2MX MILANO                −€8.38  Restaurants and bars   [chain dictionary]
+  02/11 POS LOUNGE NORD SNC 4410 BZ       −€24.15  Leisure and going out  [ML model]
+  02/11 POS UNTERHOFER KG 7731 BZ         −€18.90  Shopping               [your correction]
+  05/11 POS DESPAR 2231 BOLZANO           −€19.53  Groceries              [chain dictionary]
+  07/11 POS COPISTERIA UNI 2201 BZ         −€6.41  Other                  [ML model]
+  09/11 POS PAN.ROSSI M. 0291 BZ          −€19.15  Groceries              [ML model]
+  10/11 POS ZONA 12 SRL BOLZANO           −€14.50  Restaurants and bars   [MCC]
+  10/11 POS CINEPLEXX 1102 BOLZANO        −€19.43  Leisure and going out  [chain dictionary]
+  12/11 POS MPREIS 418 BOLZANO            −€19.13  Groceries              [chain dictionary]
+  12/11 SASA BOLZANO BIGLIETTI 7781       −€35.00  Transport              [chain dictionary]
+
+03 · FIXED COSTS AND SUBSCRIPTIONS (found automatically)
+  Netflix                            €13.99  next 22/11  ↑ +€1.00 a month
+  Direct debit Alpenergie            €42.00  next 24/11 (variable amount)
+  Spotify                            €11.99  next 26/11
+  Iliad Italia                        €9.99  next 28/11
+  Gym Dolomiti                       €39.00  next 30/11
+  Affitto Via Piave                 €480.00  next 30/11
+  Recurring income: Bonifico Da Bianchi Marco Mantenimento €700.00, next 01/12
+
+04 · END-OF-MONTH SAVINGS (October close)
+  Budget €490.00, spent €443.00, left over €47.00
+  Safety check: balance €184.40, fixed costs before the next income €0.00, margin €134.40
+  → €47.00 moved to the savings pot "Erasmus Valencia" (default choice, the user can say no)
+  Rule "€2 for every food delivery": 7 orders in November → +€14.00
+
+05 · MOMENTS (only with consent, last 60 days)
+  06/10  Possibly tax-deductible expense
+         Sasa Biglietti €35.00: a public transport pass? Keep the receipt for your tax return (730).
+  22/10  Netflix: price went up
+         +€1.00 a month, €12.00 more a year (€167.88 a year in total). How to change plan or cancel.
+  30/10  Rent as an out-of-town student
+         It may be tax-deductible if you meet the requirements: check with a CAF.
+  10/11  New employer / first salary
+         Payment from ALPINE TECH SRL. If you were hired recently you have 60 days from hiring to decide about the pension fund (automatic enrolment from 1/7/2026): a 2-minute guide.
+  12/11  Possibly tax-deductible expense
+         Sasa Biglietti €35.00: a public transport pass? Keep the receipt for your tax return (730).
+
+Files saved in /Users/rikilento/Desktop/spark/spark_prototype/output/simulation/

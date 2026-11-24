@@ -6,56 +6,56 @@ from .synthetic import MONTHS_IT, Tx, month_days
 
 TODAY = date(2026, 11, 18)
 BALANCE_TODAY = 942.30
-BUDGETS = {"Spesa alimentare": 180, "Ristoranti e bar": 90, "Svago e uscite": 80,
-           "Trasporti": 40, "Shopping": 60, "Altro": 40}
+BUDGETS = {"Groceries": 180, "Restaurants and bars": 90, "Leisure and going out": 80,
+           "Transport": 40, "Shopping": 60, "Other": 40}
 PROFILE = {"moments_opt_in": True, "student": True, "goal": "Erasmus Valencia"}
 
 # name -> (POS description, MCC, acceptor id, true category, flags)
 SHOPS = {
-    "despar": ("POS DESPAR 2231 BOLZANO", "5411", "CHN900001", "Spesa alimentare", ""),
-    "mpreis": ("POS MPREIS 418 BOLZANO", "5411", "CHN900002", "Spesa alimentare", ""),
-    "panrossi": ("POS PAN.ROSSI M. 0291 BZ", "5499", "ACQ900001", "Spesa alimentare", ""),
-    "zona12": ("POS ZONA 12 SRL BOLZANO", "5812", "ACQ900002", "Ristoranti e bar", ""),
-    "caffe": ("POS CAFFE WALTHER 0045 BZ", "5813", "ACQ900003", "Ristoranti e bar", ""),
-    "glovo": ("GLOVO*7KQ2MX MILANO", "5814", "CHN900003", "Ristoranti e bar", "delivery"),
-    "cineplexx": ("POS CINEPLEXX 1102 BOLZANO", "7832", "CHN900004", "Svago e uscite", ""),
-    "lounge": ("POS LOUNGE NORD SNC 4410 BZ", "5813", "ACQ900004", "Svago e uscite", ""),
-    "sasa": ("SASA BOLZANO BIGLIETTI 7781", "4111", "CHN900005", "Trasporti", ""),
+    "despar": ("POS DESPAR 2231 BOLZANO", "5411", "CHN900001", "Groceries", ""),
+    "mpreis": ("POS MPREIS 418 BOLZANO", "5411", "CHN900002", "Groceries", ""),
+    "panrossi": ("POS PAN.ROSSI M. 0291 BZ", "5499", "ACQ900001", "Groceries", ""),
+    "zona12": ("POS ZONA 12 SRL BOLZANO", "5812", "ACQ900002", "Restaurants and bars", ""),
+    "caffe": ("POS CAFFE WALTHER 0045 BZ", "5813", "ACQ900003", "Restaurants and bars", ""),
+    "glovo": ("GLOVO*7KQ2MX MILANO", "5814", "CHN900003", "Restaurants and bars", "delivery"),
+    "cineplexx": ("POS CINEPLEXX 1102 BOLZANO", "7832", "CHN900004", "Leisure and going out", ""),
+    "lounge": ("POS LOUNGE NORD SNC 4410 BZ", "5813", "ACQ900004", "Leisure and going out", ""),
+    "sasa": ("SASA BOLZANO BIGLIETTI 7781", "4111", "CHN900005", "Transport", ""),
     # hardware store registered with a generic 'services' MCC: the system gets it wrong
     "unterhofer": ("POS UNTERHOFER KG 7731 BZ", "7299", "ACQ900005", "Shopping", ""),
     "decathlon": ("POS DECATHLON 330 BOLZANO", "5941", "CHN900006", "Shopping", ""),
-    "copisteria": ("POS COPISTERIA UNI 2201 BZ", "7299", "ACQ900006", "Altro", ""),
-    "netflix": ("NETFLIX.COM 4JX81Q", "4899", "CHN900007", "Abbonamenti", "sub"),
-    "spotify": ("SPOTIFY P2B7HK", "5815", "CHN900008", "Abbonamenti", "sub"),
-    "iliad": ("ILIAD ITALIA 88213", "4814", "CHN900009", "Abbonamenti", "sub"),
-    "gym": ("POS GYM DOLOMITI SSD 0310 BZ", "7997", "ACQ900007", "Abbonamenti", ""),
+    "copisteria": ("POS COPISTERIA UNI 2201 BZ", "7299", "ACQ900006", "Other", ""),
+    "netflix": ("NETFLIX.COM 4JX81Q", "4899", "CHN900007", "Subscriptions", "sub"),
+    "spotify": ("SPOTIFY P2B7HK", "5815", "CHN900008", "Subscriptions", "sub"),
+    "iliad": ("ILIAD ITALIA 88213", "4814", "CHN900009", "Subscriptions", "sub"),
+    "gym": ("POS GYM DOLOMITI SSD 0310 BZ", "7997", "ACQ900007", "Subscriptions", ""),
 }
 
 # Exact month plans so the numbers match the dashboard mockup.
 # category -> (target total, [(shop, count, fixed amounts)])
 OCTOBER = {
-    "Spesa alimentare": (165.30, [("despar", 6, []), ("panrossi", 4, []), ("mpreis", 2, [])]),
-    "Ristoranti e bar": (88.40, [("glovo", 3, []), ("zona12", 1, []), ("caffe", 5, [])]),
-    "Svago e uscite": (71.50, [("cineplexx", 2, []), ("lounge", 2, [])]),
-    "Trasporti": (35.00, [("sasa", 1, [35.00])]),
+    "Groceries": (165.30, [("despar", 6, []), ("panrossi", 4, []), ("mpreis", 2, [])]),
+    "Restaurants and bars": (88.40, [("glovo", 3, []), ("zona12", 1, []), ("caffe", 5, [])]),
+    "Leisure and going out": (71.50, [("cineplexx", 2, []), ("lounge", 2, [])]),
+    "Transport": (35.00, [("sasa", 1, [35.00])]),
     "Shopping": (55.80, [("decathlon", 1, []), ("unterhofer", 1, [])]),
-    "Altro": (27.00, [("copisteria", 3, [])]),
+    "Other": (27.00, [("copisteria", 3, [])]),
 }
 NOVEMBER = {
-    "Spesa alimentare": (124.60, [("despar", 4, []), ("panrossi", 3, [6.40]), ("mpreis", 1, [])]),
-    "Ristoranti e bar": (71.20, [("glovo", 7, []), ("zona12", 1, [14.50])]),
-    "Svago e uscite": (92.40, [("cineplexx", 1, []), ("lounge", 3, [])]),
-    "Trasporti": (35.00, [("sasa", 1, [35.00])]),
+    "Groceries": (124.60, [("despar", 4, []), ("panrossi", 3, [6.40]), ("mpreis", 1, [])]),
+    "Restaurants and bars": (71.20, [("glovo", 7, []), ("zona12", 1, [14.50])]),
+    "Leisure and going out": (92.40, [("cineplexx", 1, []), ("lounge", 3, [])]),
+    "Transport": (35.00, [("sasa", 1, [35.00])]),
     "Shopping": (18.90, [("unterhofer", 1, [18.90])]),
-    "Altro": (12.00, [("copisteria", 2, [])]),
+    "Other": (12.00, [("copisteria", 2, [])]),
 }
 GENERIC = {  # July to September: ordinary months, amounts not pinned
-    "Spesa alimentare": [("despar", 6), ("panrossi", 3), ("mpreis", 2)],
-    "Ristoranti e bar": [("glovo", 3), ("zona12", 1), ("caffe", 4)],
-    "Svago e uscite": [("cineplexx", 1), ("lounge", 2)],
-    "Trasporti": [("sasa", 1)],
+    "Groceries": [("despar", 6), ("panrossi", 3), ("mpreis", 2)],
+    "Restaurants and bars": [("glovo", 3), ("zona12", 1), ("caffe", 4)],
+    "Leisure and going out": [("cineplexx", 1), ("lounge", 2)],
+    "Transport": [("sasa", 1)],
     "Shopping": [("decathlon", 1)],
-    "Altro": [("copisteria", 2)],
+    "Other": [("copisteria", 2)],
 }
 PASS_DAY = {7: 3, 8: 14, 9: 9, 10: 6, 11: 12}   # bus pass bought on irregular days
 
@@ -85,8 +85,8 @@ def _plan_month(rng, year, month, plan, last_day):
 
 def _generic_month(rng, year, month):
     out = []
-    lo_hi = {"Spesa alimentare": (5, 25), "Ristoranti e bar": (3, 18), "Svago e uscite": (8, 30),
-             "Shopping": (15, 45), "Altro": (3, 9)}
+    lo_hi = {"Groceries": (5, 25), "Restaurants and bars": (3, 18), "Leisure and going out": (8, 30),
+             "Shopping": (15, 45), "Other": (3, 9)}
     for cat, items in GENERIC.items():
         for shop, n in items:
             for _ in range(n):
@@ -112,10 +112,10 @@ def build_transactions(seed=3):
             txs.append(_card(date(2026, m, 28), "iliad", 9.99))
             txs.append(_card(date(2026, m, 30), "gym", 39.00))
             txs.append(Tx("giulia", date(2026, m, 30), "transfer_out", -480.00,
-                          f"AFFITTO {MONTHS_IT[m]} VIA PIAVE 12", "Casa e bollette",
+                          f"AFFITTO {MONTHS_IT[m]} VIA PIAVE 12", "Home and bills",
                           counterparty="IT60X0542811101000000123456"))
             txs.append(Tx("giulia", date(2026, m, 24), "sdd", -utility[m],
-                          "SDD ALPENERGIE SPA", "Casa e bollette",
+                          "SDD ALPENERGIE SPA", "Home and bills",
                           counterparty="IT45ZZZ0000ALPENERGIE"))
     txs.append(Tx("giulia", date(2026, 11, 10), "transfer_in", 412.00,
                   "STIPENDIO OTTOBRE 2026", counterparty="ALPINE TECH SRL"))

@@ -11,7 +11,7 @@ from .normalize import merchant_name
 
 
 def eur(x):
-    return f"{x:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".") + " €"
+    return f"€{x:,.2f}"
 
 
 def add_month(d, day=None):
@@ -23,7 +23,7 @@ def add_month(d, day=None):
 @dataclass
 class Recurring:
     label: str
-    direction: str          # "uscita" or "entrata"
+    direction: str          # "uscita" or "income"
     category: str
     dates: list
     amounts: list
@@ -48,7 +48,7 @@ def _label(tx):
         words = [w for w in merchant_name(tx.description).split() if len(w) > 2]
         return " ".join(words).title()
     if tx.kind == "sdd":
-        return "Addebito diretto " + tx.counterparty[-10:].title()
+        return "Direct debit " + tx.counterparty[-10:].title()
     return " ".join(_MONTHS.sub(" ", tx.description).split()).title()
 
 
@@ -93,7 +93,7 @@ def detect_recurring(txs, min_occurrences=3, interval=(25, 35), max_ratio=1.25,
         before = statistics.median(amounts[:-1])
         change = round(amounts[-1] - before, 2) if not variable and amounts[-1] > before * 1.01 else 0.0
         found.append(Recurring(
-            label=_label(last), direction="uscita" if last.amount < 0 else "entrata",
+            label=_label(last), direction="uscita" if last.amount < 0 else "income",
             category=last.category, dates=[t.day for t in items], amounts=amounts,
             next_date=add_month(last.day, last.day.day), expected=round(expected, 2),
             variable=variable, price_change=change))
@@ -101,7 +101,7 @@ def detect_recurring(txs, min_occurrences=3, interval=(25, 35), max_ratio=1.25,
 
 
 def next_income(recurring, today):
-    dates = [r.next_date for r in recurring if r.direction == "entrata" and r.next_date > today]
+    dates = [r.next_date for r in recurring if r.direction == "income" and r.next_date > today]
     return min(dates) if dates else add_month(today)
 
 
@@ -153,23 +153,23 @@ def detect_moments(txs, recurring, profile):
     for tx in sorted(txs, key=lambda t: t.day):
         if tx.kind == "transfer_in" and SALARY.search(tx.description):
             if tx.counterparty not in payers:
-                moments.append((tx.day, "Nuovo datore di lavoro / primo stipendio",
-                                f"Accredito da {tx.counterparty}. Se sei stato assunto da poco hai "
-                                "60 giorni dall'assunzione per decidere sul fondo pensione "
-                                "(adesione automatica dal 1/7/2026): guida in 2 minuti."))
+                moments.append((tx.day, "New employer / first salary",
+                                f"Payment from {tx.counterparty}. If you were hired recently you have "
+                                "60 days from hiring to decide about the pension fund "
+                                "(automatic enrolment from 1/7/2026): a 2-minute guide."))
             payers.add(tx.counterparty)
         if tx.kind == "card" and tx.mcc == "4111" and abs(tx.amount) >= 20:
-            moments.append((tx.day, "Spesa potenzialmente detraibile",
+            moments.append((tx.day, "Possibly tax-deductible expense",
                             f"{merchant_name(tx.description).title()} {eur(abs(tx.amount))}: "
-                            "abbonamento al trasporto pubblico? Conserva la ricevuta per il 730."))
+                            "a public transport pass? Keep the receipt for your tax return (730)."))
     if profile.get("student"):
-        rent = [r for r in recurring if r.category == "Casa e bollette" and "Affitto" in r.label]
+        rent = [r for r in recurring if r.category == "Home and bills" and "Affitto" in r.label]
         if rent:
-            moments.append((rent[0].dates[-1], "Affitto da studente fuorisede",
-                            "Potrebbe essere detraibile se rispetti i requisiti: verifica con un CAF."))
+            moments.append((rent[0].dates[-1], "Rent as an out-of-town student",
+                            "It may be tax-deductible if you meet the requirements: check with a CAF."))
     for r in recurring:
         if r.price_change > 0:
-            moments.append((r.dates[-1], f"{r.label}: prezzo aumentato",
-                            f"+{eur(r.price_change)} al mese, {eur(r.price_change * 12)} in più "
-                            f"all'anno ({eur(r.expected * 12)} l'anno in totale). Come cambiare piano o disdire."))
+            moments.append((r.dates[-1], f"{r.label}: price went up",
+                            f"+{eur(r.price_change)} a month, {eur(r.price_change * 12)} more "
+                            f"a year ({eur(r.expected * 12)} a year in total). How to change plan or cancel."))
     return sorted(moments, key=lambda m: m[0])

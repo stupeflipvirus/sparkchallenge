@@ -1,7 +1,7 @@
 """Categories, brand dictionary and keyword rules for the real-data test.
 
-Two levels: every movement gets a main category ("Benessere personale") and a
-subcategory ("Palestra e sport").
+Two levels: every movement gets a main category ("Health and personal care") and a
+subcategory ("Gym and sport").
 
 - BRANDS: only well-known national or European chains and platforms, the kind a bank
   would already have. No local shops here.
@@ -10,137 +10,137 @@ subcategory ("Palestra e sport").
   German and Spanish, since the statements come from Alto Adige and Erasmus trips.
 
 Names are matched the way spark.normalize.merchant_name prints them: upper case, no
-accents or punctuation ("Café Museion" -> "CAF MUSEION", "Pull&Bear" -> "PULL BEAR").
+accents or punctuation ("Café Roma" -> "CAF ROMA", "Pull&Bear" -> "PULL BEAR").
 """
 import re
 
-NO_SUB = "Non specificata"
+NO_SUB = "Unspecified"
 
 # Main category -> subcategories, in display order.
 TAXONOMY = {
-    "Spesa alimentare": [
-        "Supermercato", "Alimentari e minimarket", "Panetteria e pasticceria",
-        "Macelleria e gastronomia", "Mercato",
+    "Groceries": [
+        "Supermarket", "Grocery and corner shops", "Bakery and pastry",
+        "Butcher and deli", "Market",
     ],
-    "Ristoranti e bar": [
-        "Bar e caffè", "Ristorante e pizzeria", "Fast food e street food",
-        "Consegne a domicilio", "Gelateria", "Pub e cocktail bar",
+    "Restaurants and bars": [
+        "Bars and cafés", "Restaurants and pizzerias", "Fast food and street food",
+        "Food delivery", "Ice cream", "Pubs and cocktail bars",
     ],
-    "Svago e uscite": [
-        "Discoteche e serate", "Biglietti ed eventi", "Cinema, musei e spettacoli",
-        "Viaggi e alloggi", "Videogiochi",
+    "Leisure and going out": [
+        "Clubs and nights out", "Tickets and events", "Cinema, museums and shows",
+        "Travel and accommodation", "Video games",
     ],
-    "Trasporti": [
-        "Mezzi pubblici", "Treni e bus", "Voli", "Taxi e ride sharing", "Bici e monopattini",
-        "Carburante", "Parcheggi e pedaggi",
+    "Transport": [
+        "Public transport", "Trains and coaches", "Flights", "Taxi and ride sharing", "Bikes and scooters",
+        "Fuel", "Parking and tolls",
     ],
     "Shopping": [
-        "Abbigliamento e scarpe", "Online e marketplace", "Usato", "Elettronica",
-        "Casa e fai da te", "Articoli sportivi", "Libri e giornali", "Altri negozi",
+        "Clothes and shoes", "Online and marketplaces", "Second-hand", "Electronics",
+        "Home and DIY", "Sports gear", "Books and newspapers", "Other shops",
     ],
-    "Benessere personale": [
-        "Palestra e sport", "Drogheria e cosmesi", "Barbiere ed estetica",
-        "Farmacia", "Integratori", "Ottica",
+    "Health and personal care": [
+        "Gym and sport", "Drugstore and cosmetics", "Barber and beauty",
+        "Pharmacy", "Supplements", "Optician",
     ],
-    "Tabacchi e giochi": ["Tabaccheria", "Scommesse e lotterie"],
-    "Abbonamenti": [
-        "Streaming video", "Musica", "Telefonia", "Cloud e software", "Canone e commissioni",
+    "Tobacco and gambling": ["Tobacconist", "Betting and lotteries"],
+    "Subscriptions": [
+        "Video streaming", "Music", "Phone", "Cloud and software", "Account fees",
     ],
-    "Casa e bollette": ["Affitto", "Bollette"],
-    "Trasferimenti": ["Bonifici e ricariche"],
-    "Risparmio e investimenti": ["Investimenti"],
-    "Altro": ["Autoscuola e pratiche auto", "Servizi", "Wallet e intermediari"],
+    "Home and bills": ["Rent", "Utility bills"],
+    "Transfers": ["Transfers and top-ups"],
+    "Savings and investments": ["Investments"],
+    "Other": ["Driving school and car paperwork", "Services", "Wallets and intermediaries"],
 }
 CATEGORIES = list(TAXONOMY)
-BUDGET_CATEGORIES = ["Spesa alimentare", "Ristoranti e bar", "Svago e uscite", "Trasporti",
-                     "Shopping", "Benessere personale", "Tabacchi e giochi", "Altro"]
+BUDGET_CATEGORIES = ["Groceries", "Restaurants and bars", "Leisure and going out", "Transport",
+                     "Shopping", "Health and personal care", "Tobacco and gambling", "Other"]
 
 # main -> sub -> chains
 _BRANDS = {
-    "Spesa alimentare": {
-        "Supermercato": [
+    "Groceries": {
+        "Supermarket": [
             "SPAR", "DESPAR", "EUROSPAR", "INTERSPAR", "LIDL", "ALDI", "MD", "ESSELUNGA", "CONAD",
             "COOP", "CARREFOUR", "EUROSPIN", "PENNY", "PAM", "POLI", "FAMILA", "MPREIS", "BILLA",
             "REWE", "EDEKA", "MERCADONA", "CONSUM", "TESCO", "AUCHAN", "BENNET", "NATURASI",
             "IPERCOOP", "TIGROS", "UNES", "IN S MERCATO", "TODIS",
         ],
-        "Alimentari e minimarket": ["ELEVEN", "CARREFOUR EXPRESS"],
+        "Grocery and corner shops": ["ELEVEN", "CARREFOUR EXPRESS"],
     },
-    "Ristoranti e bar": {
-        "Fast food e street food": [
+    "Restaurants and bars": {
+        "Fast food and street food": [
             "MCDONALD", "BURGER KING", "KFC", "SUBWAY", "DOMINO", "FIVE GUYS", "POKE HOUSE",
             "TELEPIZZA", "SPIZZICO", "OLD WILD WEST", "ROADHOUSE",
         ],
-        "Bar e caffè": ["STARBUCKS", "AUTOGRILL", "CHEF EXPRESS", "SSP"],
-        "Ristorante e pizzeria": ["EATALY"],
-        "Consegne a domicilio": [
+        "Bars and cafés": ["STARBUCKS", "AUTOGRILL", "CHEF EXPRESS", "SSP"],
+        "Restaurants and pizzerias": ["EATALY"],
+        "Food delivery": [
             "DELIVEROO", "GLOVO", "FOODINHO", "JUST EAT", "UBER EATS", "WOLT", "FOODORA",
             "BOLT FOOD",
         ],
     },
-    "Trasporti": {
-        "Taxi e ride sharing": ["BOLT", "UBER", "FREENOW", "BLABLACAR"],
-        "Bici e monopattini": ["LIME", "DOTT", "TIER"],
-        "Treni e bus": [
+    "Transport": {
+        "Taxi and ride sharing": ["BOLT", "UBER", "FREENOW", "BLABLACAR"],
+        "Bikes and scooters": ["LIME", "DOTT", "TIER"],
+        "Trains and coaches": [
             "FLIXBUS", "TRENITALIA", "ITALO", "TRENORD", "OEBB", "DB BAHN", "RENFE", "TRAINLINE",
             "AUTOGUIDOVIE",
         ],
-        "Voli": ["RYANAIR", "EASYJET", "WIZZ AIR", "VUELING", "ITA AIRWAYS", "LUFTHANSA"],
-        "Mezzi pubblici": [
+        "Flights": ["RYANAIR", "EASYJET", "WIZZ AIR", "VUELING", "ITA AIRWAYS", "LUFTHANSA"],
+        "Public transport": [
             "AZIENDA TRASPORTI MILANESI", "ATV AZIENDA TRASPORTI VERONA", "EMT", "SASA",
         ],
-        "Carburante": ["ENI", "ESSO", "SHELL", "TAMOIL", "ORLEN"],
-        "Parcheggi e pedaggi": ["TELEPASS", "AUTOSTRADE"],
+        "Fuel": ["ENI", "ESSO", "SHELL", "TAMOIL", "ORLEN"],
+        "Parking and tolls": ["TELEPASS", "AUTOSTRADE"],
     },
     "Shopping": {
-        "Abbigliamento e scarpe": [
+        "Clothes and shoes": [
             "ZARA", "PULL BEAR", "BERSHKA", "STRADIVARIUS", "PRIMARK", "OVS", "FOOT LOCKER",
             "JD SPORTS", "NIKE", "ADIDAS", "SUPREME", "PATTA", "SLAM JAM", "PVH",
             "TOMMY HILFIGER", "CALVIN KLEIN", "UNIQLO",
         ],
-        "Online e marketplace": [
+        "Online and marketplaces": [
             "AMAZON", "AMZN", "TEMU", "SHEIN", "ZALANDO", "ALIEXPRESS", "EBAY", "SUPERBUY",
         ],
-        "Usato": ["VINTED", "SUBITO"],
-        "Elettronica": ["MEDIAWORLD", "MEDIA WORLD", "UNIEURO", "EURONICS", "APPLE STORE"],
-        "Casa e fai da te": ["OBI", "IKEA", "LEROY MERLIN"],
-        "Articoli sportivi": ["DECATHLON"],
-        "Libri e giornali": ["WHSMITH", "FELTRINELLI", "MONDADORI"],
-        "Altri negozi": ["AVOLTA"],
+        "Second-hand": ["VINTED", "SUBITO"],
+        "Electronics": ["MEDIAWORLD", "MEDIA WORLD", "UNIEURO", "EURONICS", "APPLE STORE"],
+        "Home and DIY": ["OBI", "IKEA", "LEROY MERLIN"],
+        "Sports gear": ["DECATHLON"],
+        "Books and newspapers": ["WHSMITH", "FELTRINELLI", "MONDADORI"],
+        "Other shops": ["AVOLTA"],
     },
-    "Benessere personale": {
-        "Drogheria e cosmesi": [
+    "Health and personal care": {
+        "Drugstore and cosmetics": [
             "DM DROGERIE", "ROSSMANN", "TIGOTA", "ACQUA SAPONE", "DOUGLAS", "SEPHORA", "PRIMAPRIX",
         ],
-        "Palestra e sport": ["FITACTIVE", "FIT ACTIVE", "MCFIT", "VIRGIN ACTIVE"],
-        "Integratori": ["GYMBEAM", "PROZIS", "MYPROTEIN", "BULK"],
+        "Gym and sport": ["FITACTIVE", "FIT ACTIVE", "MCFIT", "VIRGIN ACTIVE"],
+        "Supplements": ["GYMBEAM", "PROZIS", "MYPROTEIN", "BULK"],
     },
-    "Svago e uscite": {
-        "Biglietti ed eventi": [
+    "Leisure and going out": {
+        "Tickets and events": [
             "TICKETONE", "TICKETMASTER", "VIVATICKET", "FOURVENUES", "XCEED", "DICE",
         ],
-        "Cinema, musei e spettacoli": [
+        "Cinema, museums and shows": [
             "CINEPLEXX", "UCI CINEMAS", "THE SPACE", "MADAME TUSSAUDS",
         ],
-        "Videogiochi": ["STEAM", "PLAYSTATION", "NINTENDO", "INSTANT GAMING"],
-        "Viaggi e alloggi": ["BOOKING", "AIRBNB", "HOSTELWORLD", "EXPEDIA"],
+        "Video games": ["STEAM", "PLAYSTATION", "NINTENDO", "INSTANT GAMING"],
+        "Travel and accommodation": ["BOOKING", "AIRBNB", "HOSTELWORLD", "EXPEDIA"],
     },
-    "Abbonamenti": {
-        "Streaming video": ["NETFLIX", "DISNEY PLUS", "PRIME VIDEO", "AMAZON PRIME", "DAZN",
+    "Subscriptions": {
+        "Video streaming": ["NETFLIX", "DISNEY PLUS", "PRIME VIDEO", "AMAZON PRIME", "DAZN",
                             "NOW TV", "YOUTUBE"],
-        "Musica": ["SPOTIFY", "APPLE MUSIC", "DEEZER"],
-        "Cloud e software": ["APPLE COM BILL", "ICLOUD", "OPENAI", "CHATGPT", "GOOGLE ONE"],
-        "Telefonia": ["ILIAD", "TIM", "VODAFONE", "WINDTRE", "FASTWEB", "HO MOBILE", "KENA"],
+        "Music": ["SPOTIFY", "APPLE MUSIC", "DEEZER"],
+        "Cloud and software": ["APPLE COM BILL", "ICLOUD", "OPENAI", "CHATGPT", "GOOGLE ONE"],
+        "Phone": ["ILIAD", "TIM", "VODAFONE", "WINDTRE", "FASTWEB", "HO MOBILE", "KENA"],
     },
-    "Tabacchi e giochi": {
-        "Tabaccheria": ["IQOS"],
-        "Scommesse e lotterie": ["SISAL", "LOTTOMATICA", "SNAI", "BET", "EUROBET", "GOLDBET",
+    "Tobacco and gambling": {
+        "Tobacconist": ["IQOS"],
+        "Betting and lotteries": ["SISAL", "LOTTOMATICA", "SNAI", "BET", "EUROBET", "GOLDBET",
                                  "BETFLAG"],
     },
-    "Altro": {
-        "Autoscuola e pratiche auto": ["ACISERVICE", "ACI"],
+    "Other": {
+        "Driving school and car paperwork": ["ACISERVICE", "ACI"],
         # payment apps used abroad: real spending, but the shop behind them is unknown
-        "Wallet e intermediari": ["ALIPAY", "WECHAT PAY", "WECHATPAY", "WEIXIN PAY"],
+        "Wallets and intermediaries": ["ALIPAY", "WECHAT PAY", "WECHATPAY", "WEIXIN PAY"],
     },
 }
 
@@ -151,68 +151,68 @@ BRANDS = {b: (main, sub) for main, subs in _BRANDS.items()
 # name has two words: "BAR TABACCHI" is a tobacconist, "GELATERIA BAR" an ice-cream shop,
 # "SUSHIBAR" a restaurant, "DISCO PUB" a club.
 _KEYWORDS = [
-    ("Tabacchi e giochi", "Tabaccheria",
+    ("Tobacco and gambling", "Tobacconist",
      r"TABACCH\w*|TABAK\w*|TRAFIK|ESTANCO|TABACOS?|TOBACCO\w*|DOH ?A?NYBOLT|TRAFIKA"),
-    ("Tabacchi e giochi", "Scommesse e lotterie",
+    ("Tobacco and gambling", "Betting and lotteries",
      r"SCOMMESS\w*|BETTING|LOTTERIA|LOTTO|RICEVITORIA|CASINO|SALA GIOCHI"),
-    ("Benessere personale", "Farmacia",
+    ("Health and personal care", "Pharmacy",
      r"FARMACIA|PARAFARMACIA|APOTHEKE|FARMACIE|PHARMA\w*"),
-    ("Benessere personale", "Barbiere ed estetica",
+    ("Health and personal care", "Barber and beauty",
      r"BARBER\w*|BARBIERE|PARRUCCH\w*|FRISEUR\w*|PELUQUER\w*|HAIR\w*|ESTETICA|BEAUTY|NAILS?"),
-    ("Benessere personale", "Palestra e sport",
+    ("Health and personal care", "Gym and sport",
      r"PALESTRA|GYM\w*|FITNESS|CROSSFIT|PISCINA|SCHWIMMBAD|YOGA|PILATES|BOXE|"
      r"ASD|ASV|POLISPORTIVA|SPORTVEREIN|SPORTCLUB|CLUB DEPORTIVO|SPORTING CLUB"),
-    ("Benessere personale", "Drogheria e cosmesi",
+    ("Health and personal care", "Drugstore and cosmetics",
      r"DROGERIE|DROGHERIA|PROFUMERIA|PARFUMERIE|COSMETIC\w*|ERBORISTERIA"),
-    ("Benessere personale", "Ottica", r"OTTICA|OPTIK\w*|OPTICA"),
-    ("Spesa alimentare", "Panetteria e pasticceria",
+    ("Health and personal care", "Optician", r"OTTICA|OPTIK\w*|OPTICA"),
+    ("Groceries", "Bakery and pastry",
      r"PANIFICIO|PANETTERIA|FORNO|PANADERIA|B(?:AE|A)CKEREI|PASTICCERIA|KONDITOREI|PASTELERIA"),
-    ("Spesa alimentare", "Macelleria e gastronomia",
+    ("Groceries", "Butcher and deli",
      r"MACELLERIA|METZGEREI|SALUMERIA|GASTRONOMIA|PESCHERIA|CARNICERIA|ENOTECA"),
-    ("Spesa alimentare", "Supermercato",
+    ("Groceries", "Supermarket",
      r"SUPERMERCAT\w*|SUPERMARKT|SUPERMARKET|SUPERMERCADO|IPERMERCATO|HIPERMERCADO"),
-    ("Spesa alimentare", "Alimentari e minimarket",
+    ("Groceries", "Grocery and corner shops",
      r"ALIMENTARI|MINIMARKET|MINI MARKET|MARKET|ULTRAMARINOS|LEBENSMITTEL|FRUTTA|VERDURA"),
-    ("Spesa alimentare", "Mercato", r"MERCATO|MARKTHALLE|MERCAT"),
-    ("Svago e uscite", "Discoteche e serate",
+    ("Groceries", "Market", r"MERCATO|MARKTHALLE|MERCAT"),
+    ("Leisure and going out", "Clubs and nights out",
      r"DISCO\w*|NIGHT ?CLUB|BEACH CLUB|CLUBBING"),
-    ("Ristoranti e bar", "Gelateria", r"GELAT\w*|EISDIELE|EISCAFE|HELADERIA"),
-    ("Ristoranti e bar", "Consegne a domicilio", r"DELIVERY|LIEFER\w*"),
-    ("Ristoranti e bar", "Fast food e street food",
+    ("Restaurants and bars", "Ice cream", r"GELAT\w*|EISDIELE|EISCAFE|HELADERIA"),
+    ("Restaurants and bars", "Food delivery", r"DELIVERY|LIEFER\w*"),
+    ("Restaurants and bars", "Fast food and street food",
      r"FAST FOOD|STREET FOOD|KEBAB\w*|\w*BURGER\w*|\w*GYROS|TACOS?|CHICKEN|POKE|PIADIN\w*|"
      r"TOAST|FRIGGITORIA|DONER|D NER|HOT DOG|FOOD TRUCK"),
-    ("Ristoranti e bar", "Ristorante e pizzeria",
+    ("Restaurants and bars", "Restaurants and pizzerias",
      r"RISTORANT\w*|RIST|RESTAURANT\w*|TRATTORIA|OSTERIA|PIZZ\w*|SUSHI\w*|BISTR\w*|GASTHAUS|"
      r"GASTHOF|TAVERNA|LOCANDA|BRASSERIE|RAMEN|WOK|STUBE|WIRTSHAUS|HUETTE|H TTE|TAPAS|TABERNA|"
      r"MENSA|CANTINA"),
-    ("Ristoranti e bar", "Pub e cocktail bar",
+    ("Restaurants and bars", "Pubs and cocktail bars",
      r"PUB|COCKTAIL\w*|LOUNGE|BIRRERIA|BREWERY|BRAUHAUS|WINE BAR|DRINK\w*|SPRITZ"),
-    ("Ristoranti e bar", "Bar e caffè",
+    ("Restaurants and bars", "Bars and cafés",
      r"\w*BAR|CAFF\w*|CAF|CAFE\w*|KAFFEE\w*|CAFETERIA|ESPRESSO|TEA ROOM"),
-    ("Svago e uscite", "Viaggi e alloggi",
+    ("Leisure and going out", "Travel and accommodation",
      r"HOTEL\w*|HOSTEL\w*|ALBERGO|RESIDENCE|APARTMENTS?|PENSION|GARNI|CAMPING|B B"),
-    ("Svago e uscite", "Cinema, musei e spettacoli",
+    ("Leisure and going out", "Cinema, museums and shows",
      r"CINEMA|KINO|CINE|TEATRO|THEATER|THEATRE|MUSEO|MUSEUM|MUSEION|ACQUARIO|AQUARIUM|"
      r"OCEANOGR\w*|ZOO|ESCAPE ROOM|BOWLING"),
-    ("Svago e uscite", "Biglietti ed eventi", r"TICKET\w*|BIGLIETT\w*|EVENT\w*|CONCERT\w*"),
-    ("Trasporti", "Parcheggi e pedaggi",
+    ("Leisure and going out", "Tickets and events", r"TICKET\w*|BIGLIETT\w*|EVENT\w*|CONCERT\w*"),
+    ("Transport", "Parking and tolls",
      r"PARCHEGG\w*|PARKING|PARKHAUS|GARAGE|PEDAGG\w*|AUTOSTRAD\w*|MAUT"),
-    ("Trasporti", "Carburante",
+    ("Transport", "Fuel",
      r"DISTRIBUTORE|CARBURANT\w*|BENZIN\w*|FUEL|TANKSTELLE|GASOLINERA"),
-    ("Trasporti", "Taxi e ride sharing", r"TAXI|NCC"),
-    ("Trasporti", "Mezzi pubblici", r"TRASPORTI|METRO|BUS|TRAM|SEILBAHN|FUNIVIA"),
-    ("Trasporti", "Bici e monopattini", r"BICI|BIKE|SCOOTER|MONOPATTIN\w*"),
-    ("Altro", "Autoscuola e pratiche auto", r"AUTOSCUOLA|FAHRSCHULE|AUTOESCUELA"),
-    ("Altro", "Servizi", r"LAVANDERIA|WASCHSALON|TINTORIA|COPISTERIA|POSTE|CALZOLAIO"),
-    ("Shopping", "Abbigliamento e scarpe",
+    ("Transport", "Taxi and ride sharing", r"TAXI|NCC"),
+    ("Transport", "Public transport", r"TRASPORTI|METRO|BUS|TRAM|SEILBAHN|FUNIVIA"),
+    ("Transport", "Bikes and scooters", r"BICI|BIKE|SCOOTER|MONOPATTIN\w*"),
+    ("Other", "Driving school and car paperwork", r"AUTOSCUOLA|FAHRSCHULE|AUTOESCUELA"),
+    ("Other", "Services", r"LAVANDERIA|WASCHSALON|TINTORIA|COPISTERIA|POSTE|CALZOLAIO"),
+    ("Shopping", "Clothes and shoes",
      r"MODA|FASHION|BOUTIQUE|ABBIGLIAMENTO|SNEAK\w*|CALZATURE|SHOES?|SCHUH\w*|JEANS|OUTLET"),
-    ("Shopping", "Libri e giornali",
+    ("Shopping", "Books and newspapers",
      r"LIBRER\w*|BUCHHANDLUNG|EDICOLA|CARTOLERIA|PAPIERWAREN"),
-    ("Shopping", "Articoli sportivi", r"SPORT\w*"),
-    ("Shopping", "Casa e fai da te",
+    ("Shopping", "Sports gear", r"SPORT\w*"),
+    ("Shopping", "Home and DIY",
      r"FERRAMENTA|BRICO\w*|EISENWAREN|CASALINGHI|ARREDAMENT\w*|MOBILI|HOGAR"),
-    ("Shopping", "Elettronica", r"ELETTRONIC\w*|ELEKTRO\w*|ELECTRONIC\w*|TELEFONIA"),
-    ("Shopping", "Altri negozi", r"BAZAR|STORE|SHOP\w*|NEGOZIO|EMPORIO|TIENDA"),
+    ("Shopping", "Electronics", r"ELETTRONIC\w*|ELEKTRO\w*|ELECTRONIC\w*|TELEFONIA"),
+    ("Shopping", "Other shops", r"BAZAR|STORE|SHOP\w*|NEGOZIO|EMPORIO|TIENDA"),
 ]
 KEYWORDS = [(re.compile(r"\b(?:" + rx + r")\b"), main, sub) for main, sub, rx in _KEYWORDS]
 
@@ -222,81 +222,81 @@ KEYWORDS = [(re.compile(r"\b(?:" + rx + r")\b"), main, sub) for main, sub, rx in
 # cascade goes on: 5999 misc retail, 7299 misc services, 7999 recreation, 5311 department
 # stores, 6012/6051 financial, 4829 money transfer, 5399 general merchandise.
 MCC = {
-    "5411": ("Spesa alimentare", "Supermercato"),
-    "5422": ("Spesa alimentare", "Macelleria e gastronomia"),
-    "5441": ("Spesa alimentare", "Panetteria e pasticceria"),
-    "5451": ("Spesa alimentare", "Macelleria e gastronomia"),
-    "5462": ("Spesa alimentare", "Panetteria e pasticceria"),
-    "5499": ("Spesa alimentare", "Alimentari e minimarket"),
-    "5921": ("Spesa alimentare", "Macelleria e gastronomia"),
-    "5812": ("Ristoranti e bar", "Ristorante e pizzeria"),
-    "5811": ("Ristoranti e bar", "Ristorante e pizzeria"),
-    "5814": ("Ristoranti e bar", "Fast food e street food"),
-    "5813": ("Ristoranti e bar", "Pub e cocktail bar"),
-    "5993": ("Tabacchi e giochi", "Tabaccheria"),
-    "7995": ("Tabacchi e giochi", "Scommesse e lotterie"),
-    "7800": ("Tabacchi e giochi", "Scommesse e lotterie"),
-    "7801": ("Tabacchi e giochi", "Scommesse e lotterie"),
-    "7802": ("Tabacchi e giochi", "Scommesse e lotterie"),
-    "5912": ("Benessere personale", "Farmacia"),
-    "5122": ("Benessere personale", "Farmacia"),
-    "5977": ("Benessere personale", "Drogheria e cosmesi"),
-    "7230": ("Benessere personale", "Barbiere ed estetica"),
-    "7298": ("Benessere personale", "Barbiere ed estetica"),
-    "7997": ("Benessere personale", "Palestra e sport"),
-    "7941": ("Benessere personale", "Palestra e sport"),
-    "8043": ("Benessere personale", "Ottica"),
-    "4111": ("Trasporti", "Mezzi pubblici"),
-    "4131": ("Trasporti", "Treni e bus"),
-    "4112": ("Trasporti", "Treni e bus"),
-    "4121": ("Trasporti", "Taxi e ride sharing"),
-    "4511": ("Trasporti", "Voli"),
-    "3000": ("Trasporti", "Voli"),
-    "5541": ("Trasporti", "Carburante"),
-    "5542": ("Trasporti", "Carburante"),
-    "5983": ("Trasporti", "Carburante"),
-    "7523": ("Trasporti", "Parcheggi e pedaggi"),
-    "4784": ("Trasporti", "Parcheggi e pedaggi"),
-    "7512": ("Trasporti", "Taxi e ride sharing"),
-    "5651": ("Shopping", "Abbigliamento e scarpe"),
-    "5691": ("Shopping", "Abbigliamento e scarpe"),
-    "5699": ("Shopping", "Abbigliamento e scarpe"),
-    "5621": ("Shopping", "Abbigliamento e scarpe"),
-    "5611": ("Shopping", "Abbigliamento e scarpe"),
-    "5661": ("Shopping", "Abbigliamento e scarpe"),
-    "5944": ("Shopping", "Abbigliamento e scarpe"),
-    "5732": ("Shopping", "Elettronica"),
-    "5734": ("Shopping", "Elettronica"),
-    "5045": ("Shopping", "Elettronica"),
-    "4812": ("Shopping", "Elettronica"),
-    "5251": ("Shopping", "Casa e fai da te"),
-    "5200": ("Shopping", "Casa e fai da te"),
-    "5712": ("Shopping", "Casa e fai da te"),
-    "5719": ("Shopping", "Casa e fai da te"),
-    "5941": ("Shopping", "Articoli sportivi"),
-    "5942": ("Shopping", "Libri e giornali"),
-    "5994": ("Shopping", "Libri e giornali"),
-    "5943": ("Shopping", "Libri e giornali"),
-    "5931": ("Shopping", "Usato"),
-    "5964": ("Shopping", "Online e marketplace"),
-    "7832": ("Svago e uscite", "Cinema, musei e spettacoli"),
-    "7922": ("Svago e uscite", "Biglietti ed eventi"),
-    "7991": ("Svago e uscite", "Cinema, musei e spettacoli"),
-    "7933": ("Svago e uscite", "Cinema, musei e spettacoli"),
-    "7011": ("Svago e uscite", "Viaggi e alloggi"),
-    "4722": ("Svago e uscite", "Viaggi e alloggi"),
-    "7994": ("Svago e uscite", "Videogiochi"),
-    "5816": ("Svago e uscite", "Videogiochi"),
-    "4814": ("Abbonamenti", "Telefonia"),
-    "4899": ("Abbonamenti", "Streaming video"),
-    "5815": ("Abbonamenti", "Streaming video"),
-    "5817": ("Abbonamenti", "Cloud e software"),
-    "5818": ("Abbonamenti", "Cloud e software"),
-    "4900": ("Casa e bollette", "Bollette"),
-    "8299": ("Altro", "Servizi"),
-    "7210": ("Altro", "Servizi"),
-    "7211": ("Altro", "Servizi"),
-    "7216": ("Altro", "Servizi"),
+    "5411": ("Groceries", "Supermarket"),
+    "5422": ("Groceries", "Butcher and deli"),
+    "5441": ("Groceries", "Bakery and pastry"),
+    "5451": ("Groceries", "Butcher and deli"),
+    "5462": ("Groceries", "Bakery and pastry"),
+    "5499": ("Groceries", "Grocery and corner shops"),
+    "5921": ("Groceries", "Butcher and deli"),
+    "5812": ("Restaurants and bars", "Restaurants and pizzerias"),
+    "5811": ("Restaurants and bars", "Restaurants and pizzerias"),
+    "5814": ("Restaurants and bars", "Fast food and street food"),
+    "5813": ("Restaurants and bars", "Pubs and cocktail bars"),
+    "5993": ("Tobacco and gambling", "Tobacconist"),
+    "7995": ("Tobacco and gambling", "Betting and lotteries"),
+    "7800": ("Tobacco and gambling", "Betting and lotteries"),
+    "7801": ("Tobacco and gambling", "Betting and lotteries"),
+    "7802": ("Tobacco and gambling", "Betting and lotteries"),
+    "5912": ("Health and personal care", "Pharmacy"),
+    "5122": ("Health and personal care", "Pharmacy"),
+    "5977": ("Health and personal care", "Drugstore and cosmetics"),
+    "7230": ("Health and personal care", "Barber and beauty"),
+    "7298": ("Health and personal care", "Barber and beauty"),
+    "7997": ("Health and personal care", "Gym and sport"),
+    "7941": ("Health and personal care", "Gym and sport"),
+    "8043": ("Health and personal care", "Optician"),
+    "4111": ("Transport", "Public transport"),
+    "4131": ("Transport", "Trains and coaches"),
+    "4112": ("Transport", "Trains and coaches"),
+    "4121": ("Transport", "Taxi and ride sharing"),
+    "4511": ("Transport", "Flights"),
+    "3000": ("Transport", "Flights"),
+    "5541": ("Transport", "Fuel"),
+    "5542": ("Transport", "Fuel"),
+    "5983": ("Transport", "Fuel"),
+    "7523": ("Transport", "Parking and tolls"),
+    "4784": ("Transport", "Parking and tolls"),
+    "7512": ("Transport", "Taxi and ride sharing"),
+    "5651": ("Shopping", "Clothes and shoes"),
+    "5691": ("Shopping", "Clothes and shoes"),
+    "5699": ("Shopping", "Clothes and shoes"),
+    "5621": ("Shopping", "Clothes and shoes"),
+    "5611": ("Shopping", "Clothes and shoes"),
+    "5661": ("Shopping", "Clothes and shoes"),
+    "5944": ("Shopping", "Clothes and shoes"),
+    "5732": ("Shopping", "Electronics"),
+    "5734": ("Shopping", "Electronics"),
+    "5045": ("Shopping", "Electronics"),
+    "4812": ("Shopping", "Electronics"),
+    "5251": ("Shopping", "Home and DIY"),
+    "5200": ("Shopping", "Home and DIY"),
+    "5712": ("Shopping", "Home and DIY"),
+    "5719": ("Shopping", "Home and DIY"),
+    "5941": ("Shopping", "Sports gear"),
+    "5942": ("Shopping", "Books and newspapers"),
+    "5994": ("Shopping", "Books and newspapers"),
+    "5943": ("Shopping", "Books and newspapers"),
+    "5931": ("Shopping", "Second-hand"),
+    "5964": ("Shopping", "Online and marketplaces"),
+    "7832": ("Leisure and going out", "Cinema, museums and shows"),
+    "7922": ("Leisure and going out", "Tickets and events"),
+    "7991": ("Leisure and going out", "Cinema, museums and shows"),
+    "7933": ("Leisure and going out", "Cinema, museums and shows"),
+    "7011": ("Leisure and going out", "Travel and accommodation"),
+    "4722": ("Leisure and going out", "Travel and accommodation"),
+    "7994": ("Leisure and going out", "Video games"),
+    "5816": ("Leisure and going out", "Video games"),
+    "4814": ("Subscriptions", "Phone"),
+    "4899": ("Subscriptions", "Video streaming"),
+    "5815": ("Subscriptions", "Video streaming"),
+    "5817": ("Subscriptions", "Cloud and software"),
+    "5818": ("Subscriptions", "Cloud and software"),
+    "4900": ("Home and bills", "Utility bills"),
+    "8299": ("Other", "Services"),
+    "7210": ("Other", "Services"),
+    "7211": ("Other", "Services"),
+    "7216": ("Other", "Services"),
 }
 # Codes the table can't settle alone: the same code covers places of different kinds.
 # They go to the LLM together with the name ("DISCO PUB X" + 5813 is a club, "BAR X" + 5813
@@ -357,9 +357,9 @@ def mcc_text(code):
 
 
 for _code in range(3000, 3300):              # airline-specific codes
-    MCC.setdefault(str(_code), ("Trasporti", "Voli"))
+    MCC.setdefault(str(_code), ("Transport", "Flights"))
 for _code in range(3501, 4000):              # hotel-chain-specific codes
-    MCC.setdefault(str(_code), ("Svago e uscite", "Viaggi e alloggi"))
+    MCC.setdefault(str(_code), ("Leisure and going out", "Travel and accommodation"))
 
 
 def keyword(name):
@@ -371,14 +371,88 @@ def keyword(name):
     return None, None, None
 
 
+ITALIAN_NAMES = {  # older files (LLM cache, labels, corrections) used the Italian names
+    "Spesa alimentare": "Groceries",
+    "Supermercato": "Supermarket",
+    "Alimentari e minimarket": "Grocery and corner shops",
+    "Panetteria e pasticceria": "Bakery and pastry",
+    "Macelleria e gastronomia": "Butcher and deli",
+    "Mercato": "Market",
+    "Ristoranti e bar": "Restaurants and bars",
+    "Bar e caffè": "Bars and cafés",
+    "Ristorante e pizzeria": "Restaurants and pizzerias",
+    "Fast food e street food": "Fast food and street food",
+    "Consegne a domicilio": "Food delivery",
+    "Gelateria": "Ice cream",
+    "Pub e cocktail bar": "Pubs and cocktail bars",
+    "Svago e uscite": "Leisure and going out",
+    "Discoteche e serate": "Clubs and nights out",
+    "Biglietti ed eventi": "Tickets and events",
+    "Cinema, musei e spettacoli": "Cinema, museums and shows",
+    "Viaggi e alloggi": "Travel and accommodation",
+    "Videogiochi": "Video games",
+    "Trasporti": "Transport",
+    "Mezzi pubblici": "Public transport",
+    "Treni e bus": "Trains and coaches",
+    "Voli": "Flights",
+    "Taxi e ride sharing": "Taxi and ride sharing",
+    "Bici e monopattini": "Bikes and scooters",
+    "Carburante": "Fuel",
+    "Parcheggi e pedaggi": "Parking and tolls",
+    "Abbigliamento e scarpe": "Clothes and shoes",
+    "Online e marketplace": "Online and marketplaces",
+    "Usato": "Second-hand",
+    "Elettronica": "Electronics",
+    "Casa e fai da te": "Home and DIY",
+    "Articoli sportivi": "Sports gear",
+    "Libri e giornali": "Books and newspapers",
+    "Altri negozi": "Other shops",
+    "Benessere personale": "Health and personal care",
+    "Palestra e sport": "Gym and sport",
+    "Drogheria e cosmesi": "Drugstore and cosmetics",
+    "Barbiere ed estetica": "Barber and beauty",
+    "Farmacia": "Pharmacy",
+    "Integratori": "Supplements",
+    "Ottica": "Optician",
+    "Tabacchi e giochi": "Tobacco and gambling",
+    "Tabaccheria": "Tobacconist",
+    "Scommesse e lotterie": "Betting and lotteries",
+    "Abbonamenti": "Subscriptions",
+    "Streaming video": "Video streaming",
+    "Musica": "Music",
+    "Telefonia": "Phone",
+    "Cloud e software": "Cloud and software",
+    "Canone e commissioni": "Account fees",
+    "Casa e bollette": "Home and bills",
+    "Affitto": "Rent",
+    "Bollette": "Utility bills",
+    "Trasferimenti": "Transfers",
+    "Bonifici e ricariche": "Transfers and top-ups",
+    "Risparmio e investimenti": "Savings and investments",
+    "Investimenti": "Investments",
+    "Altro": "Other",
+    "Autoscuola e pratiche auto": "Driving school and car paperwork",
+    "Servizi": "Services",
+    "Wallet e intermediari": "Wallets and intermediaries",
+    "Entrate": "Income",
+    "Da verificare": "To review",
+    "Non specificata": "Unspecified",
+}
+_ALIAS = {k.lower(): v for k, v in ITALIAN_NAMES.items()}
+
+
 def find_category(text, contains=False):
-    """Case-insensitive lookup of a main category name; None if it is not one.
-    With contains=True also free text that mentions it ("Barbiere / Benessere Personale")."""
+    """Case-insensitive lookup of a main category name (English, or the old Italian one);
+    None if it is not one. With contains=True also free text that mentions it
+    ("Barber / Health and personal care")."""
     t = text.strip().lower()
     exact = next((c for c in CATEGORIES if c.lower() == t), None)
+    if not exact and _ALIAS.get(t) in CATEGORIES:
+        exact = _ALIAS[t]
     if exact or not contains:
         return exact
-    return next((c for c in CATEGORIES if c.lower() in t), None)
+    return (next((c for c in CATEGORIES if c.lower() in t), None)
+            or next((v for k, v in _ALIAS.items() if v in CATEGORIES and k in t), None))
 
 
 def parse_answer(text):
@@ -390,5 +464,6 @@ def parse_answer(text):
     if not main:
         return None, None
     sub = sub.strip()
+    sub = _ALIAS.get(sub.lower(), sub)
     sub = next((s for s in TAXONOMY[main] if s.lower() == sub.lower()), NO_SUB) if sub else NO_SUB
     return main, sub

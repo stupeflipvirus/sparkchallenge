@@ -19,9 +19,9 @@ def draw(rows, path):
         ax1.bar(months, share, bottom=bottom, color=color, label=lv, width=0.6,
                 edgecolor="white", linewidth=0.8)
         bottom = [b + s for b, s in zip(bottom, share)]
-    ax1.set_ylabel("% delle transazioni")
+    ax1.set_ylabel("% of transactions")
     ax1.set_ylim(0, 100)
-    ax1.set_title("A quale livello si risolve ogni transazione", loc="left", fontsize=12, weight="bold")
+    ax1.set_title("Which level resolves each transaction", loc="left", fontsize=12, weight="bold")
     handles, labels = ax1.get_legend_handles_labels()   # legend in the same order as the stack
     ax1.legend(handles[::-1], labels[::-1], loc="upper left", bbox_to_anchor=(1.0, 1.0),
                frameon=False, fontsize=9)
@@ -29,8 +29,8 @@ def draw(rows, path):
     llm = [r["esercenti_a_LLM"] for r in rows]
     bars = ax2.bar(months, llm, color="#D90514", width=0.6)
     ax2.bar_label(bars, padding=3, fontsize=10)
-    ax2.set_title("Esercenti mandati all'LLM ogni mese", loc="left", fontsize=12, weight="bold")
-    ax2.set_ylabel("esercenti (una volta sola ciascuno)")
+    ax2.set_title("Shops sent to the LLM each month", loc="left", fontsize=12, weight="bold")
+    ax2.set_ylabel("shops (once each)")
     ax2.set_ylim(0, max(llm) * 1.2 if max(llm) else 1)
 
     for ax in (ax1, ax2):
@@ -38,7 +38,7 @@ def draw(rows, path):
         ax.tick_params(length=0)
         ax.grid(axis="y", color="#E6E4E0", linewidth=0.8)
         ax.set_axisbelow(True)
-    fig.text(0.01, 0.01, "Dati sintetici: mostrano il meccanismo, non le prestazioni reali.",
+    fig.text(0.01, 0.01, "Synthetic data: they show the mechanism, not real-world performance.",
              fontsize=8, color="#5C5C5C")
     fig.tight_layout(rect=(0, 0.03, 1, 1))
     fig.savefig(path, dpi=160)
