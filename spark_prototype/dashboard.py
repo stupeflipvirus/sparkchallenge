@@ -1,4 +1,4 @@
-"""Local dashboard for the Spark Money prototype.
+"""Local dashboard for the SparkLens prototype.
 
     python dashboard.py            # opens http://127.0.0.1:8765 in the browser
 
@@ -356,7 +356,7 @@ def main():
     except OSError:
         sys.exit(f"La porta {PORT} è occupata: forse la dashboard è già aperta su http://{HOST}:{PORT}")
     url = f"http://{HOST}:{PORT}"
-    print(f"Dashboard Spark Money su {url}  (Ctrl+C per chiudere)")
+    print(f"Dashboard SparkLens su {url}  (Ctrl+C per chiudere)")
     threading.Timer(0.6, lambda: webbrowser.open(url)).start()
     try:
         server.serve_forever()
