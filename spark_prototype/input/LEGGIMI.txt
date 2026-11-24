@@ -11,7 +11,7 @@ METTI QUI I TUOI FILE
    Si parte da output/reale/etichette.xlsx (lo crea il primo giro),
    si compila la colonna F e si salva QUI con questo nome esatto.
 
-3) llm_answers.json            OPZIONALE
+3) llm_answers.json            OPZIONALE, SOLO DA TERMINALE (meglio le correzioni, punto 4)
    Risposte "LLM" per i negozi fuori dal dizionario. Formato:
    {"answers": {"NOME NEGOZIO": "Categoria", "ALTRO NEGOZIO": "Categoria > Sottocategoria"}}
    es. "DA GINO": "Ristoranti e bar > Ristorante e pizzeria"

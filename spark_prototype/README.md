@@ -46,7 +46,7 @@ spark_prototype/
 ├── input/                     ← I TUOI FILE (vedi input/LEGGIMI.txt)
 │   ├── <export Revolut>.csv          obbligatorio, uno solo
 │   ├── etichette_compilate.xlsx      facoltativo, per misurare l'accuratezza
-│   ├── llm_answers.json              facoltativo, categorie scritte da te per negozi sconosciuti
+│   ├── llm_answers.json              facoltativo, solo da terminale: risposte «LLM» scritte a mano (meglio le correzioni)
 │   ├── correzioni.json               le tue correzioni dalla dashboard («Correggi le categorie»)
 │   └── archivio/                     i CSV vecchi, spostati qui dalla dashboard
 ├── output/                    ← lo scrivono gli script, non serve toccarlo

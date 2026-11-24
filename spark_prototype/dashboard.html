@@ -81,7 +81,7 @@ main.wrap { padding-top: 28px; padding-bottom: 96px; }
 .step-h h2 { font-size: 17px; margin: 2px 0 2px; letter-spacing: -0.01em; }
 .step-h p { margin: 0; color: var(--muted); font-size: 13.5px; max-width: 70ch; }
 
-.slots { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 12px; }
+.slots { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (max-width: 860px) { .slots { grid-template-columns: 1fr; } }
 .slot { border: 1.5px dashed var(--line-strong); border-radius: 8px; padding: 14px 16px; display: flex;
   flex-direction: column; gap: 10px; background: var(--bg);
@@ -305,18 +305,11 @@ img.chart { max-width: 100%; border-radius: 8px; border: 1px solid var(--line); 
         </div>
         <div class="slot" data-slot="labels">
           <div class="slot-t"><b>Etichette compilate</b><span class="tag opt">opzionale</span></div>
-          <p class="slot-d">Serve per sapere quanto è accurato. Scarica <code>etichette.xlsx</code> dopo il primo giro,
-            compila la colonna F e ricaricalo qui.</p>
+          <p class="slot-d">Serve solo per misurare la precisione: confronta le tue categorie con quelle del sistema,
+            senza cambiarle. Scarica <code>etichette.xlsx</code> dopo il primo giro, compila la colonna F e ricaricalo qui.
+            Per cambiare una categoria usa «Correggi le categorie» nei risultati.</p>
           <div class="file none" data-file>Nessun file</div>
           <div class="row"><label class="btn">Scegli .xlsx<input type="file" accept=".xlsx" hidden></label>
-            <button class="btn link hidden" data-remove>Togli</button></div>
-        </div>
-        <div class="slot" data-slot="answers">
-          <div class="slot-t"><b>Risposte LLM</b><span class="tag opt">opzionale</span></div>
-          <p class="slot-d">Categorie per i negozi che non sono nel dizionario. Senza questo file restano
-            «da verificare».</p>
-          <div class="file none" data-file>Nessun file</div>
-          <div class="row"><label class="btn">Scegli .json<input type="file" accept=".json" hidden></label>
             <button class="btn link hidden" data-remove>Togli</button></div>
         </div>
       </div>
@@ -465,13 +458,11 @@ function render(st) {
   const csv = st.csv;
   setSlot("csv", csv[0], csv.length > 1 ? `In input/ ci sono ${csv.length} file .csv: ricaricane uno, gli altri vanno in archivio.` : null);
   setSlot("labels", st.labels);
-  setSlot("answers", st.answers);
 
   const ready = csv.length === 1;
   $("#run-real").disabled = !ready;
   const used = [`<code>${esc(csv[0]?.name || "")}</code>`];
   if (st.labels) used.push("etichette");
-  if (st.answers) used.push("risposte LLM");
   $("#real-info").innerHTML = ready
     ? `Userà ${used.join(" + ")}.` + (st.labels ? " Misura anche l'accuratezza." : " Senza etichette non misura l'accuratezza.")
     : csv.length ? "Lascia un solo CSV." : "Carica prima l'estratto Revolut.";
@@ -668,7 +659,7 @@ function renderSummary(s) {
         <div class="legend"><span><i style="background:var(--bar)"></i>uscite</span><span><i style="background:var(--bar-in)"></i>entrate</span></div></div>
       <div class="card"><h3>Negozi da verificare più frequenti</h3>
         ${s.unknown.length
-          ? `<p class="hint">Non sono nel dizionario. Mettili nelle risposte LLM o nelle etichette per coprirli.</p>
+          ? `<p class="hint">Nessun livello li ha riconosciuti. Sistemali qui sotto, in «Correggi le categorie».</p>
              <div class="unk">${s.unknown.map(([n, c]) => `<span>${esc(n)} · ${c}</span>`).join("")}</div>`
           : `<div class="empty">Nessuno: tutti i pagamenti hanno una categoria.</div>`}</div>
     </div>
