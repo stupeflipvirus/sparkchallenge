@@ -32,6 +32,7 @@ SLOTS = {
     "labels": "etichette_compilate.xlsx",
     "answers": "llm_answers.json",
 }
+CORRECTIONS = "correzioni.json"                 # written by the dashboard, read by run_real.py
 DEPS = ["numpy", "scipy", "sklearn", "matplotlib", "openpyxl"]
 _run_lock = threading.Lock()
 
@@ -213,6 +214,44 @@ def run_script(mode, users=None, llm=False, osm=False, profile=False):
     return result
 
 
+def read_corrections():
+    p = IN / CORRECTIONS
+    try:
+        return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    except ValueError:
+        return {}
+
+
+def taxonomy():
+    sys.path.insert(0, str(HERE))
+    from real.brands import TAXONOMY
+    return {k: list(v) for k, v in TAXONOMY.items()}
+
+
+def save_correction(raw):
+    """{"key": "SHOP", "cat": "Main > Sub"} ; an empty cat removes the correction."""
+    try:
+        body = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError):
+        raise ValueError("Richiesta non valida.")
+    key, cat = str(body.get("key", "")).strip(), str(body.get("cat", "")).strip()
+    if not key:
+        raise ValueError("Negozio mancante.")
+    tax = taxonomy()
+    main, _, sub = (x.strip() for x in cat.partition(">"))
+    if cat and (main not in tax or (sub and sub not in tax[main])):
+        raise ValueError("Categoria sconosciuta.")
+    data = read_corrections()
+    if cat:
+        data[key] = cat
+    else:
+        data.pop(key, None)
+    IN.mkdir(exist_ok=True)
+    (IN / CORRECTIONS).write_text(json.dumps(data, ensure_ascii=False, indent=1, sort_keys=True),
+                                  encoding="utf-8")
+    return data
+
+
 def real_summary():
     """Numbers for the result cards, read back from the Excel file run_real.py wrote."""
     path = OUT / "reale" / "transazioni_categorizzate.xlsx"
@@ -232,9 +271,17 @@ def real_summary():
     levels = Counter()
     unknown = Counter()
     verdict = Counter()
+    shops = {}                                   # shop key -> what the system decided
     out_total = in_total = 0.0
-    for day, kind, desc, amount, cat, sub, level, mine, ok in (r[:9] for r in rows):
+    for row in rows:
+        day, kind, desc, amount, cat, sub, level, mine, ok = row[:9]
+        shop = row[9] if len(row) > 9 else None
         amount = amount or 0
+        if amount < 0 and shop and kind != "fee":
+            s = shops.setdefault(shop, {"key": shop, "name": desc, "n": 0, "total": 0.0,
+                                        "cat": cat, "sub": sub, "level": level})
+            s["n"] += 1
+            s["total"] += -amount
         key = day.strftime("%Y-%m") if day else "?"
         if amount < 0:
             out_total += -amount
@@ -266,6 +313,10 @@ def real_summary():
             for k, v in sorted(spend_cat.items(), key=lambda kv: -kv[1])],
         "months": [[m, round(spend_month[m], 2), round(income_month[m], 2)] for m in months],
         "unknown": unknown.most_common(12),
+        "shops": sorted(({**v, "total": round(v["total"], 2)} for v in shops.values()),
+                        key=lambda v: (v["level"] != "da verificare", -v["n"], -v["total"])),
+        "corrections": read_corrections(),
+        "taxonomy": taxonomy(),
         "accuracy": {"right": verdict["sì"], "wrong": verdict["NO"]} if verdict else None,
     }
 
@@ -327,6 +378,8 @@ class Handler(BaseHTTPRequestHandler):
             if url.path == "/api/remove":
                 remove_input(q.get("slot"))
                 return self._send(200, {"ok": True, "status": status()})
+            if url.path == "/api/correct":
+                return self._send(200, {"ok": True, "corrections": save_correction(data)})
             if url.path == "/api/osm-cities":
                 set_cities(data)
                 return self._send(200, {"ok": True, "status": status()})

@@ -230,6 +230,34 @@ pre { background: var(--sunk); border-radius: 8px; padding: 14px; overflow: auto
 pre.err { color: var(--bad); }
 .empty { color: var(--muted); font-size: 14px; text-align: center; padding: 30px 10px; }
 img.chart { max-width: 100%; border-radius: 8px; border: 1px solid var(--line); background: oklch(0.995 0.002 40); }
+/* ---- corrections ---- */
+.fix { margin-top: 20px; }
+.fix-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.fix-top input { font: inherit; font-size: 13.5px; padding: 7px 10px; min-width: 240px; flex: 1; max-width: 360px;
+  border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel); color: var(--ink); }
+.fix-top input:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px var(--red-soft); }
+.fix-list { display: flex; flex-direction: column; }
+.fix-r { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: 14px;
+  align-items: center; padding: 9px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
+@media (max-width: 760px) { .fix-r { grid-template-columns: 1fr; gap: 6px; } }
+.fix-r .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fix-r .meta { font-size: 12px; color: var(--muted); }
+.fix-r .now { color: var(--muted); font-size: 13px; }
+.fix-r .now b { color: var(--ink); font-weight: 500; }
+.lvl { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 99px; background: var(--sunk);
+  color: var(--muted); margin-top: 2px; }
+.lvl.unk { background: var(--warn-soft); color: var(--warn); }
+.lvl.mine { background: var(--red-soft); color: var(--red-ink); }
+.fix-r select { font: inherit; font-size: 13px; padding: 6px 8px; width: 100%; border: 1px solid var(--line-strong);
+  border-radius: 6px; background: var(--panel); color: var(--ink); }
+.fix-r select:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px var(--red-soft); }
+.fix-r.saved select { border-color: var(--red); }
+.pending { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  background: var(--red-soft); color: var(--red-ink); border-radius: 8px; padding: 10px 14px; margin-bottom: 12px;
+  font-size: 13.5px; }
+.pending .btn { background: var(--red); border-color: var(--red); color: var(--on-red); font-weight: 600; }
+.pending .btn:hover { background: var(--red-hover); }
+.fix-more { margin-top: 10px; }
 .foot { border-top: 1px solid var(--line); background: var(--panel); font-size: 13px; color: var(--muted); }
 .foot .wrap { display: flex; justify-content: space-between; gap: 8px 24px; flex-wrap: wrap; padding-block: 18px; }
 .foot b { color: var(--ink); font-weight: 600; }
@@ -395,6 +423,8 @@ const eur = n => n.toLocaleString("it-IT", { style: "currency", currency: "EUR",
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const MONTHS = ["gen","feb","mar","apr","mag","giu","lug","ago","set","ott","nov","dic"];
 let state = null;
+let summary = null;          // last analysis shown, for the corrections list
+let pending = 0;             // corrections saved since that analysis
 
 function toast(msg) {
   const t = $("#toast"); t.textContent = msg; t.classList.add("on");
@@ -641,7 +671,63 @@ function renderSummary(s) {
           ? `<p class="hint">Non sono nel dizionario. Mettili nelle risposte LLM o nelle etichette per coprirli.</p>
              <div class="unk">${s.unknown.map(([n, c]) => `<span>${esc(n)} · ${c}</span>`).join("")}</div>`
           : `<div class="empty">Nessuno: tutti i pagamenti hanno una categoria.</div>`}</div>
+    </div>
+    <div class="card fix" id="fix-card">
+      <h3>Correggi le categorie</h3>
+      <p class="hint">Scegli la categoria giusta di un negozio: vale per tutti i suoi pagamenti dal prossimo giro, e anche
+        per i nomi abbreviati dello stesso negozio. Le correzioni restano sul computer in <code>input/correzioni.json</code>.</p>
+      <div id="fix-pending"></div>
+      <div class="fix-top"><input type="search" id="fix-q" placeholder="Cerca un negozio">
+        <span class="run-info" id="fix-count"></span></div>
+      <div class="fix-list" id="fix-list"></div>
+      <button class="btn fix-more hidden" id="fix-more">Mostra altri</button>
     </div>`;
+  summary = s; pending = 0; fixLimit = 20;
+  $("#fix-q").oninput = () => { fixLimit = 20; renderFix(); };
+  $("#fix-more").onclick = () => { fixLimit += 40; renderFix(); };
+  renderFix();
+}
+
+// ---------- corrections ----------
+let fixLimit = 20;
+function catOptions(selected) {
+  const T = summary.taxonomy || {};
+  return `<option value="">Lascia decidere al sistema</option>` + Object.entries(T)
+    .filter(([m]) => m !== "Entrate")
+    .map(([m, subs]) => `<optgroup label="${esc(m)}"><option value="${esc(m)}"${selected === m ? " selected" : ""}>${esc(m)} (generica)</option>${
+      subs.map(sb => { const v = `${m} > ${sb}`; return `<option value="${esc(v)}"${selected === v ? " selected" : ""}>${esc(sb)}</option>`; }).join("")
+    }</optgroup>`).join("");
+}
+function renderFix() {
+  if (!summary || !summary.shops) { $("#fix-card")?.classList.add("hidden"); return; }
+  const q = $("#fix-q").value.trim().toLowerCase(), C = summary.corrections || {};
+  const all = summary.shops.filter(x => !q || (x.name + " " + x.key).toLowerCase().includes(q));
+  const shown = all.slice(0, fixLimit);
+  $("#fix-count").textContent = `${all.length} negozi` + (Object.keys(C).length ? ` · ${Object.keys(C).length} corretti da te` : "");
+  $("#fix-list").innerHTML = shown.map((x, i) => {
+    const mine = C[x.key], lv = x.level === "da verificare" ? "unk" : x.level === "correzione utente" ? "mine" : "";
+    const now = x.cat === "Da verificare" ? "" : `<b>${esc(x.cat)}</b>${x.sub && x.sub !== "Non specificata" && x.sub !== x.cat ? " › " + esc(x.sub) : ""}<br>`;
+    return `<div class="fix-r${mine ? " saved" : ""}">
+      <div><div class="nm" title="${esc(x.name)}">${esc(x.name)}</div>
+        <div class="meta">${x.n} pagament${x.n === 1 ? "o" : "i"} · ${eur(x.total)}</div></div>
+      <div class="now">${now}<span class="lvl ${lv}">${esc(x.level)}</span></div>
+      <div><select data-i="${i}" aria-label="Categoria giusta per ${esc(x.name)}">${catOptions(mine || "")}</select></div>
+    </div>`;
+  }).join("") || `<div class="empty">Nessun negozio trovato.</div>`;
+  $$("#fix-list select").forEach(sel => sel.onchange = () => saveFix(shown[+sel.dataset.i], sel));
+  $("#fix-more").classList.toggle("hidden", all.length <= fixLimit);
+  $("#fix-pending").innerHTML = pending
+    ? `<div class="pending"><span>${pending} correzion${pending === 1 ? "e salvata" : "i salvate"}: rilancia l'analisi per applicarle.</span>
+        <button class="btn" id="fix-apply">Applica ora</button></div>` : "";
+  const ap = $("#fix-apply"); if (ap) ap.onclick = () => run("real");
+}
+async function saveFix(shop, sel) {
+  try {
+    const j = await api("/api/correct", { method: "POST", body: JSON.stringify({ key: shop.key, cat: sel.value }) });
+    summary.corrections = j.corrections; pending++;
+    toast(sel.value ? `${shop.name}: ${sel.value.replace(" > ", " › ")}` : `${shop.name}: di nuovo automatico`);
+    renderFix();
+  } catch (e) { toast(e.message); }
 }
 
 // ---------- boot ----------

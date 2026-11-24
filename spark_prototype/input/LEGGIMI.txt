@@ -16,6 +16,11 @@ METTI QUI I TUOI FILE
    {"answers": {"NOME NEGOZIO": "Categoria", "ALTRO NEGOZIO": "Categoria > Sottocategoria"}}
    es. "DA GINO": "Ristoranti e bar > Ristorante e pizzeria"
 
+4) correzioni.json              LO SCRIVE LA DASHBOARD
+   Le categorie che scegli in «Correggi le categorie». Valgono dal giro
+   successivo, per quel negozio e per i suoi nomi abbreviati.
+   Formato: {"NOME NEGOZIO": "Categoria > Sottocategoria"}
+
 Poi, dalla cartella spark_prototype:
    python run_real.py
 

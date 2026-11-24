@@ -47,6 +47,7 @@ spark_prototype/
 │   ├── <export Revolut>.csv          obbligatorio, uno solo
 │   ├── etichette_compilate.xlsx      facoltativo, per misurare l'accuratezza
 │   ├── llm_answers.json              facoltativo, categorie scritte da te per negozi sconosciuti
+│   ├── correzioni.json               le tue correzioni dalla dashboard («Correggi le categorie»)
 │   └── archivio/                     i CSV vecchi, spostati qui dalla dashboard
 ├── output/                    ← lo scrivono gli script, non serve toccarlo
 │   ├── simulazione/                  risultati di run.py (dati finti)

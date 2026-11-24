@@ -30,6 +30,7 @@ OUT = HERE / "output" / "reale"
 LABELS_DEFAULT = IN / "etichette_compilate.xlsx"
 MEMORY = OUT / "negozi_conosciuti.json"   # shop names placed by keywords, kept between runs
 LLM_CACHE = OUT / "risposte_llm_cache.json"  # what the real model answered, never asked twice
+CORRECTIONS = IN / "correzioni.json"        # your corrections from the dashboard: {"SHOP": "Main > Sub"}
 LLM_LABELS = [f"{m} > {s}" for m, subs in TAXONOMY.items()
               if m not in ("Trasferimenti", "Risparmio e investimenti") for s in subs]
 L_USER, L_BRAND, L_WORD, L_TWIN, L_MCC, L_OSM, L_RULE, L_LLM, L_UNK = LEVELS = [
@@ -56,7 +57,8 @@ class RealCascade:
                          for b, c in sorted(BRANDS.items(), key=lambda kv: -len(kv[0]))]
         self.answers = {self.norm_key(k): v for k, v in answers.items()}
         self.llm = llm
-        self.personal = {}
+        self.personal = {}                  # shop -> main category you chose (level 1)
+        self.personal_sub = {}              # shop -> subcategory you chose, when you chose one
         self.asked = set()
         self.twins = {}
         self.use_words = True               # switches for the "what each level adds" table
@@ -179,12 +181,16 @@ class RealCascade:
         return self.answers.get(self.akey(name), self.answers.get(name))
 
     def resolved_names(self, txs):
-        """Names already placed by MCC, OpenStreetMap or the LLM: twins can inherit from them."""
+        """Names already placed by your corrections, MCC, OpenStreetMap or the LLM: twins can
+        inherit from them (correct 'ROSSI MARIO TABACCHI' once and 'ROSSI MARIO' follows)."""
         out = {}
         for t in txs:
             if t.kind != "card":
                 continue
             n = merchant_name(t.description)
+            if n in self.personal:
+                out[n] = (self.personal[n], self.personal_sub.get(n, NO_SUB))
+                continue
             hit = self.mcc_hit(n) or self.osm_hit(n, t.description)
             main, sub = (hit[0], hit[1]) if hit else parse_answer(self.answer(n))
             if main:
@@ -228,9 +234,11 @@ class RealCascade:
         tx.key = key
         if key in self.personal:
             tx.category, tx.level = self.personal[key], L_USER
-            # keep the automatic subcategory when the main category agrees with yours
+            # your subcategory, or the automatic one when the main category agrees with yours
             auto = self.brand(key)[1] or self.kw(key)[:2]
-            if auto and auto[0] == tx.category and auto[1]:
+            if self.personal_sub.get(key, NO_SUB) != NO_SUB:
+                tx.sub = self.personal_sub[key]
+            elif auto and auto[0] == tx.category and auto[1]:
                 tx.sub = auto[1]
         elif tx.kind == "fee":
             tx.category, tx.sub, tx.level = "Abbonamenti", "Canone e commissioni", L_RULE
@@ -443,7 +451,7 @@ def export_transactions(txs, labels, path):
     ws = wb.active
     ws.title = "Transazioni"
     ws.append(["Data", "Tipo", "Descrizione", "Importo €", "Categoria del sistema", "Sottocategoria",
-               "Livello", "Tua etichetta", "Giusto?"])
+               "Livello", "Tua etichetta", "Giusto?", "Negozio"])
     for c in ws[1]:
         c.font = Font(bold=True)
     red = PatternFill("solid", fgColor="FDECEE")
@@ -451,15 +459,32 @@ def export_transactions(txs, labels, path):
         mine = labels.get(getattr(t, "key", None))
         verdict = "" if not mine else ("sì" if t.category in mine else "NO")
         ws.append([t.day, t.kind, t.description, t.amount, t.category, t.sub, t.level,
-                   " o ".join(mine) if mine else "", verdict])
+                   " o ".join(mine) if mine else "", verdict, getattr(t, "key", "") or ""])
         if verdict == "NO" or t.level == "da verificare":
             for c in ws[ws.max_row]:
                 c.fill = red
-    for col, w in zip("ABCDEFGHI", [12, 13, 38, 11, 24, 30, 26, 24, 9]):
+    for col, w in zip("ABCDEFGHIJ", [12, 13, 38, 11, 24, 30, 26, 24, 9, 28]):
         ws.column_dimensions[col].width = w
     ws.auto_filter.ref = ws.dimensions
     ws.freeze_panes = "A2"
     wb.save(path)
+
+
+def load_corrections(cascade):
+    """Your corrections from the dashboard become level 1 of the cascade (correzione utente)."""
+    if not CORRECTIONS.exists():
+        return 0
+    try:
+        data = json.loads(CORRECTIONS.read_text(encoding="utf-8"))
+    except ValueError:
+        print(f"Attenzione: input/{CORRECTIONS.name} non è un JSON valido, correzioni ignorate.")
+        return 0
+    for key, answer in data.items():
+        main, sub = parse_answer(answer)
+        if main:
+            cascade.personal[key] = main
+            cascade.personal_sub[key] = sub or NO_SUB
+    return len(cascade.personal)
 
 
 def read_labels(path):
@@ -574,6 +599,7 @@ def main():
     cascade = RealCascade(answers, llm)
     cascade.user_keys = {merchant_name(k) for k in (
         json.loads(answers_file.read_text(encoding="utf-8"))["answers"] if answers_file.exists() else {})}
+    n_corr = load_corrections(cascade)
     with_mcc = cascade.learn_mcc(txs)
     with_city = cascade.learn_places(txs)
     cascade.learn_profiles(txs)
@@ -603,6 +629,8 @@ def main():
         cascade.categorize(t)
 
     print(f"Letti {len(txs)} movimenti ({skipped} annullati scartati).")
+    if n_corr:
+        print(f"Correzioni tue applicate: {n_corr} negozi (input/{CORRECTIONS.name}).")
     n_card = sum(1 for t in txs if t.kind == "card" and t.amount < 0)
     print(f"Codice MCC presente in {with_mcc} pagamenti con carta su {n_card}: "
           + ("lo uso come livello della cascata.\n" if with_mcc else
