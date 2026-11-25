@@ -298,10 +298,6 @@ MCC = {
     "7211": ("Other", "Services"),
     "7216": ("Other", "Services"),
 }
-# Codes the table can't settle alone: the same code covers places of different kinds.
-# They go to the LLM together with the name ("DISCO PUB X" + 5813 is a club, "BAR X" + 5813
-# a bar); the table answer is used only if the LLM can't tell or there is no LLM.
-MCC_ASK_LLM = {"5813"}
 
 # What a code means, in words: sent to the LLM next to the number, so the model does not
 # need to know the MCC list by heart (a test showed it did not know 5993).

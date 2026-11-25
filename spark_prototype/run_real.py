@@ -18,7 +18,8 @@ from datetime import date
 from pathlib import Path
 
 from real.brands import (BRANDS, BUDGET_CATEGORIES, CATEGORIES, NO_SUB, TAXONOMY, find_category,
-                         keyword, parse_answer, MCC, MCC_ASK_LLM, mcc_text)
+                         keyword, parse_answer, MCC, mcc_text)
+from real.mcc_check import MIN_SCORE, learn_ranges, parse_min_score, score as mcc_score
 from real.revolut import load_revolut
 from spark import insights
 from spark.llm import LLMError
@@ -29,8 +30,8 @@ from spark.paths import CORRECTIONS, IN, LLM_CACHE, OSM_DIR
 from spark.paths import KNOWN_SHOPS as MEMORY, LABELS_FILLED as LABELS_DEFAULT, REAL as OUT
 LLM_LABELS = [f"{m} > {s}" for m, subs in TAXONOMY.items()
               if m not in ("Transfers", "Savings and investments") for s in subs]
-L_USER, L_BRAND, L_WORD, L_TWIN, L_MCC, L_OSM, L_RULE, L_LLM, L_UNK = LEVELS = [
-    "your correction", "chain dictionary", "keywords", "similar name", "MCC",
+L_USER, L_BRAND, L_WORD, L_TWIN, L_MCC, L_MCC_UNSURE, L_OSM, L_RULE, L_LLM, L_UNK = LEVELS = [
+    "your correction", "chain dictionary", "keywords", "similar name", "MCC", "MCC (unsure)",
     "OpenStreetMap", "transfer rules", "LLM (once per shop)", "to review"]
 INVEST = re.compile(r"\b(SIM|INVEST\w*|BROKER|ETF|DIRECTA|FINECO|DEGIRO|TRADE REPUBLIC|SCALABLE)\b")
 RENT = re.compile(r"\b(AFFITTO|LOCAZIONE|CANONE)\b")
@@ -65,6 +66,8 @@ class RealCascade:
         self.place_of = {}                  # shop name -> "Bolzano, IT", when the data says where
         self.osm = None                     # real.osm.OSMIndex, when --osm is on
         self.osm_hits = {}
+        self.mcc_scores = {}                # shop -> (score, [(kind, text)]) of its MCC
+        self.mcc_min = MIN_SCORE            # MCC_MIN_SCORE: below it the MCC is "unsure"
 
     @staticmethod
     def norm_key(key):
@@ -118,6 +121,75 @@ class RealCascade:
         self.mcc_of = {n: c.most_common(1)[0][0] for n, c in seen.items()}
         return sum(1 for t in txs if t.kind == "card" and t.amount < 0 and t.mcc)
 
+    def reliable_sub(self, name):
+        """Subcategory placed by a level that does not depend on the MCC: your correction,
+        the chain dictionary or the keywords. These payments teach the normal amounts."""
+        if name in self.personal:
+            sub = self.personal_sub.get(name)
+            return sub if sub and sub != NO_SUB else None
+        cat = self.brand(name)[1]
+        if cat:
+            return cat[1]
+        return self.kw(name)[1]
+
+    def learn_mcc_scores(self, txs):
+        """One score per shop whose MCC is in the table (real/mcc_check.py). Call after
+        learn_mcc, the corrections and OpenStreetMap. -> number of unsure shops."""
+        self.mcc_scores = {}
+        if not self.use_mcc or not self.mcc_of:
+            return 0
+        amounts, hours, desc, samples = defaultdict(list), defaultdict(list), {}, []
+        for t in txs:
+            if t.kind != "card" or t.amount >= 0:
+                continue
+            n = merchant_name(t.description)
+            amounts[n].append(-t.amount)
+            desc.setdefault(n, t.description)
+            if getattr(t, "hour", None) is not None:
+                hours[n].append(t.hour)
+            sub = self.reliable_sub(n)
+            if sub:
+                samples.append((sub, -t.amount))
+        ranges = learn_ranges(samples)
+        for n, code in self.mcc_of.items():
+            if code not in MCC or n not in amounts:
+                continue
+            main, sub = MCC[code]
+            osm = self.osm_hit(n, desc[n])
+            self.mcc_scores[n] = mcc_score(code, main, sub, amounts[n], hours[n], n,
+                                           osm[0] if osm else None, ranges)
+        return sum(1 for n in self.mcc_scores if self.mcc_unsure(n))
+
+    def mcc_unsure(self, key):
+        got = self.mcc_scores.get(key)
+        return got is not None and got[0] < self.mcc_min
+
+    def osm_overrides(self, key, description):
+        """Unsure shop and OpenStreetMap names a different main category: OSM decides.
+        An OSM hit that agrees with the MCC does not settle the doubt."""
+        if not self.mcc_unsure(key):
+            return False
+        hit = self.osm_hit(key, description)
+        table = MCC.get(self.mcc_of.get(key, ""))
+        return bool(hit and table and hit[0] != table[0])
+
+    def osm_decides(self, key, description):
+        """OpenStreetMap places the shop: any hit for a normal shop, only a disagreeing
+        one for a shop with an unsure MCC."""
+        if not self.osm_hit(key, description):
+            return False
+        return not self.mcc_unsure(key) or self.osm_overrides(key, description)
+
+    def mcc_context(self, name):
+        """What the LLM receives next to the name: the code in words and, for an unsure
+        code, why. Amount and hours reasons only with --profile (no amount leaves otherwise)."""
+        text = mcc_text(self.mcc_of.get(name, "")) if self.use_mcc else ""
+        if self.mcc_unsure(name):
+            allowed = {"code", "name", "osm"} | ({"amount", "hours"} if self.send_profile else set())
+            why = [txt for kind, txt in self.mcc_scores[name][1] if kind in allowed]
+            text += "; doubtful" + (": " + ", ".join(why) if why else "")
+        return text
+
     def learn_places(self, txs):
         """Most frequent city (and country) of each shop: context for the LLM, which can then
         tell a pub in Bolzano from one abroad, or recognize a well-known local place."""
@@ -153,14 +225,13 @@ class RealCascade:
             self.profiles[n] = text
 
     def mcc_hit(self, key, mcc="", fallback=False):
-        """Category from the MCC table. Ambiguous codes (MCC_ASK_LLM) answer only with
-        fallback=True, after the LLM has had its say."""
+        """Category from the MCC table. Shops whose code does not fit their payments
+        (mcc_unsure) answer only with fallback=True, after OpenStreetMap and the LLM."""
         if not self.use_mcc:
             return None
-        code = mcc or self.mcc_of.get(key, "")
-        if code in MCC_ASK_LLM and not fallback:
+        if not fallback and self.mcc_unsure(key):
             return None
-        return MCC.get(code)
+        return MCC.get(mcc or self.mcc_of.get(key, ""))
 
     def akey(self, name):
         """Cache key of an LLM answer: the name, plus the MCC and the city when known, so that
@@ -203,14 +274,14 @@ class RealCascade:
         todo = sorted(n for n in set(names) - set(self.personal) - set(self.twins)
                       if self.akey(n) not in self.answers and n not in self.user_keys
                       and not self.brand(n)[1] and not self.kw(n)[0] and not self.mcc_hit(n)
-                      and not self.osm_hit(n, names[n]))
+                      and not self.osm_decides(n, names[n]))
         new = {}
         if todo:
             print(f"LLM ({self.llm.model}): {len(todo)} new shops to classify, "
                   f"{(len(todo) + 49) // 50} requests...")
         for i in range(0, len(todo), 50):
             batch = todo[i:i + 50]
-            items = [(n, mcc_text(self.mcc_of.get(n, "")) if self.use_mcc else "",  # generic too
+            items = [(n, self.mcc_context(n),            # generic codes and doubts too
                       self.profiles.get(n, "") if self.send_profile else "",
                       self.place_of.get(n, "")) for n in batch]
             for name, cat in zip(batch, self.llm.classify_batch(items)):
@@ -258,7 +329,7 @@ class RealCascade:
                 tx.level = L_TWIN
             elif self.mcc_hit(key, tx.mcc):
                 (tx.category, tx.sub), tx.level = self.mcc_hit(key, tx.mcc), L_MCC
-            elif self.osm_hit(key, tx.description):
+            elif self.osm_decides(key, tx.description):
                 tx.category, tx.sub, tx.osm = self.osm_hit(key, tx.description)
                 tx.level = L_OSM
             else:
@@ -267,8 +338,9 @@ class RealCascade:
                 fallback = self.mcc_hit(key, tx.mcc, fallback=True)
                 if main:
                     tx.category, tx.sub, tx.level = main, sub, L_LLM
-                elif fallback:                  # ambiguous MCC, LLM silent: table answer
-                    (tx.category, tx.sub), tx.level = fallback, L_MCC
+                elif fallback:                  # unsure MCC, nobody better: table answer, flagged
+                    (tx.category, tx.sub) = fallback
+                    tx.level = L_MCC_UNSURE if self.mcc_unsure(key) else L_MCC
                 else:
                     tx.category, tx.level = "To review", L_UNK
 
