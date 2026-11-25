@@ -43,7 +43,7 @@ Pure logic: no LLM calls, no file access, testable alone.
 
 - `MCC_TRUST: dict[str, float]`: base reliability of a code, 0..1. Specific codes high
   (`5411`, `5912`, `5541`: 0.9), restaurants medium (`5812`: 0.7), mixed codes low
-  (`5813`: 0.4). Codes in `MCC` without an entry: 0.6.
+  (`5813`: 0.35). Codes in `MCC` without an entry: 0.6.
 - `FIXED_RANGES: dict[str, tuple[float, float]]`: plausible amount range in EUR per
   subcategory (pubs 2-80, fast food 3-40, supermarkets 1-250, ...).
 - `HOURS: dict[str, set[int]]`: plausible hours per subcategory (pubs 10-04, supermarkets
@@ -80,7 +80,7 @@ Start from `MCC_TRUST[code]`, then:
 Clamp to 0..1. Shop is "MCC unsure" when `score < MCC_MIN_SCORE` (default 0.5, read from
 `.env`).
 
-Worked example: code `5813` (Pubs and cocktail bars), name with `TENNIS`: 0.4 - 0.4 = 0.0,
+Worked example: code `5813` (Pubs and cocktail bars), name with `TENNIS`: 0.35 - 0.4 → 0.0,
 unsure.
 
 Reasons carry a kind (`code`, `amount`, `hours`, `name`, `osm`). Amount and hours reasons

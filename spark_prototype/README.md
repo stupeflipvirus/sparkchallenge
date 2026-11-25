@@ -194,8 +194,7 @@ The Revolut export has no MCC, but other exports do. If the CSV has a column cal
   explain, with category and subcategory (`MCC` table in `real/brands.py`);
 - generic codes (5999 miscellaneous retail, 7299 miscellaneous services, 7999 recreation, 6012
   financial institutions...) decide nothing, but are passed to the LLM as a hint;
-- ambiguous codes (5813: bars, pubs **and** clubs) go to the LLM together with the name; the
-  table only decides if the LLM answers "NON SO" (don't know) or no LLM is active;
+- codes that do not fit the shop's payments are checked first: see "When the MCC does not fit" below;
 - the LLM receives the code with its meaning ("MCC 5993 (cigar stores, tobacconists)"),
   because a model does not know every code by heart: in one test it did not know 5993;
 - the LLM answer cache tells "name" from "name + MCC": a shop asked without a code is asked
@@ -226,7 +225,7 @@ it a score from 0 to 1 (`real/mcc_check.py`):
 
 Below `MCC_MIN_SCORE` (default 0.5, in `.env`) the shop is unsure: OpenStreetMap decides if it
 finds a different category, otherwise the LLM is asked with the reasons, otherwise the MCC is
-used with level **MCC (unsure)**, shown in the dashboard among the cases to review. The report
+used with level **MCC (unsure)**, listed first in the dashboard's "Fix categories", with an orange badge. The report
 lists every unsure shop with its score and reasons. Amounts and hours reach the LLM only with
 `--profile`.
 
