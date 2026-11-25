@@ -104,3 +104,42 @@ def learn_ranges(samples, fixed=FIXED_RANGES, k=K):
         elif n >= 5:
             out[sub] = (low, high)
     return out
+
+
+def score(code, main, sub, amounts, hours, name, osm_main=None, ranges=FIXED_RANGES):
+    """How believable `code` (-> main, sub in the MCC table) is for one shop.
+    amounts: its payments (sign ignored); hours: their hours of the day, empty if unknown;
+    name: merchant_name of the shop; osm_main: main category OpenStreetMap found, or None.
+    -> (score 0..1, [(kind, text)]) with kind in code, amount, hours, name, osm."""
+    s = MCC_TRUST.get(code, DEFAULT_TRUST)
+    reasons = []
+    if s < LOW_TRUST:
+        reasons.append(("code", f"MCC {code} covers different kinds of places"))
+    amounts = [abs(a) for a in amounts if a]
+    if amounts and sub in ranges:
+        low, high = ranges[sub]
+        m = median(amounts)
+        if m > high or m < low:
+            bound = high if m > high else low
+            penalty = min(0.4, 0.2 * abs(math.log2(m / bound)))
+            if len(amounts) < 3:
+                penalty /= 2
+            s -= penalty
+            sign = ">" if m > high else "<"
+            reasons.append(("amount", f"median amount {m:.2f} EUR {sign} {bound:.2f} EUR ({sub})"))
+    if hours and sub in HOURS:
+        off = sum(h not in HOURS[sub] for h in hours) / len(hours)
+        if off:
+            s -= 0.3 * off
+            reasons.append(("hours", f"{off:.0%} of payments outside usual hours"))
+    word = next((w for w in name.split() if NAME_HINTS.get(w, main) != main), None)
+    if word:
+        s -= 0.4
+        reasons.append(("name", f"name contains '{word}' ({NAME_HINTS[word]})"))
+    if osm_main:
+        if osm_main != main:
+            s -= 0.3
+            reasons.append(("osm", f"OpenStreetMap says {osm_main}"))
+        else:
+            s += 0.1
+    return round(min(1.0, max(0.0, s)), 3), reasons

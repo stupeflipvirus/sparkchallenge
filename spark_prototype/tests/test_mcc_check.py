@@ -1,6 +1,7 @@
 import unittest
 
-from real.mcc_check import learn_ranges
+from real.brands import keyword
+from real.mcc_check import NAME_HINTS, learn_ranges, score
 
 
 class LearnRangesTest(unittest.TestCase):
@@ -27,6 +28,91 @@ class LearnRangesTest(unittest.TestCase):
         self.assertNotIn("B", learn_ranges([("B", 5.0)] * 4, self.FIXED))
         got = learn_ranges([("B", float(v)) for v in range(1, 21)], self.FIXED)
         self.assertEqual(got["B"], (2.0, 19.0))
+
+
+class ScoreTest(unittest.TestCase):
+    def kinds(self, reasons):
+        return [k for k, _ in reasons]
+
+    def test_specific_code_normal_payments(self):
+        s, r = score("5411", "Groceries", "Supermarket", [30, 40, 50], [10, 11, 12], "PUNTO GIALLI")
+        self.assertAlmostEqual(s, 0.9)
+        self.assertEqual(r, [])
+
+    def test_code_without_trust_entry(self):
+        s, r = score("9999", "Other", "Services", [], [], "PUNTO GIALLI")
+        self.assertAlmostEqual(s, 0.6)
+
+    def test_low_trust_code_is_a_reason(self):
+        s, r = score("5813", "Restaurants and bars", "Pubs and cocktail bars", [], [], "LOCALE BRUNI")
+        self.assertAlmostEqual(s, 0.4)
+        self.assertEqual(self.kinds(r), ["code"])
+        self.assertIn("5813", r[0][1])
+
+    def test_amount_four_times_the_max(self):
+        s, r = score("5814", "Restaurants and bars", "Fast food and street food",
+                     [160, 160, 160], [], "PUNTO GIALLI")
+        self.assertAlmostEqual(s, 0.3)
+        self.assertEqual(self.kinds(r), ["amount"])
+        self.assertIn("160.00 EUR > 40.00 EUR", r[0][1])
+
+    def test_amount_below_the_min(self):
+        s, r = score("5812", "Restaurants and bars", "Restaurants and pizzerias",
+                     [2, 2, 2], [], "PUNTO GIALLI")
+        self.assertAlmostEqual(s, 0.3)
+        self.assertIn("< 8.00 EUR", r[0][1])
+
+    def test_amount_penalty_halved_under_three_payments(self):
+        s, _ = score("5814", "Restaurants and bars", "Fast food and street food", [80], [], "PUNTO GIALLI")
+        self.assertAlmostEqual(s, 0.6)
+
+    def test_amount_in_range_no_penalty(self):
+        s, r = score("5814", "Restaurants and bars", "Fast food and street food", [12, 15], [], "PUNTO GIALLI")
+        self.assertAlmostEqual(s, 0.7)
+        self.assertEqual(r, [])
+
+    def test_learned_ranges_are_used(self):
+        s, _ = score("5814", "Restaurants and bars", "Fast food and street food", [160] * 3, [],
+                     "PUNTO GIALLI", ranges={"Fast food and street food": (3.0, 200.0)})
+        self.assertAlmostEqual(s, 0.7)
+
+    def test_hours_outside(self):
+        s, r = score("5411", "Groceries", "Supermarket", [], [2, 3, 10, 11], "PUNTO GIALLI")
+        self.assertAlmostEqual(s, 0.75)
+        self.assertEqual(r, [("hours", "50% of payments outside usual hours")])
+
+    def test_no_hours_no_penalty(self):
+        s, _ = score("5411", "Groceries", "Supermarket", [], [], "PUNTO GIALLI")
+        self.assertAlmostEqual(s, 0.9)
+
+    def test_name_hint_conflict(self):
+        s, r = score("5813", "Restaurants and bars", "Pubs and cocktail bars", [], [], "TENNIS ROSSI")
+        self.assertAlmostEqual(s, 0.0)
+        self.assertIn(("name", "name contains 'TENNIS' (Health and personal care)"), r)
+
+    def test_name_hint_same_main_category(self):
+        s, _ = score("7997", "Health and personal care", "Gym and sport", [], [], "TENNIS ROSSI")
+        self.assertAlmostEqual(s, 0.4)
+
+    def test_osm_disagrees(self):
+        s, r = score("5812", "Restaurants and bars", "Restaurants and pizzerias", [], [],
+                     "PUNTO GIALLI", osm_main="Shopping")
+        self.assertAlmostEqual(s, 0.4)
+        self.assertEqual(r, [("osm", "OpenStreetMap says Shopping")])
+
+    def test_osm_agrees(self):
+        s, _ = score("5812", "Restaurants and bars", "Restaurants and pizzerias", [], [],
+                     "PUNTO GIALLI", osm_main="Restaurants and bars")
+        self.assertAlmostEqual(s, 0.8)
+
+    def test_clamped_to_zero(self):
+        s, _ = score("5813", "Restaurants and bars", "Pubs and cocktail bars", [500] * 3, [],
+                     "TENNIS ROSSI", osm_main="Health and personal care")
+        self.assertEqual(s, 0.0)
+
+    def test_hint_words_are_not_keywords(self):
+        for word in NAME_HINTS:
+            self.assertIsNone(keyword(word)[0], f"{word} is a keyword: remove it from NAME_HINTS")
 
 
 if __name__ == "__main__":
