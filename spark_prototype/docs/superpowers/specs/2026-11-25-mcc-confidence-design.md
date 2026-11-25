@@ -94,6 +94,15 @@ Worked example: code `5813`, name with `ASD`: 0.4 - 0.4 = 0.0, unsure.
   filter `not self.osm_hit(...)` is replaced for unsure shops by `not osm_overrides(...)`,
   so an agreeing OSM hit no longer keeps them out. Their reasons are appended to the
   context string sent with the MCC. The LLM cache key (`akey`) does not change.
+- Unsure shop, who decides:
+
+  | OpenStreetMap result | Decides |
+  |---|---|
+  | Different main category from the MCC | OpenStreetMap |
+  | Same main category as the MCC | LLM |
+  | No hit (or `--osm` off) | LLM |
+  | ...and the LLM has no answer | MCC, level "MCC (unsure)" |
+
 - `categorize`, unsure shop: OSM hit with a different category (level OSM), else LLM
   answer, else MCC table answer with new level `L_MCC_UNSURE = "MCC (unsure)"`.
   Confident MCC: unchanged. OSM is only available with `--osm` and for cities in
