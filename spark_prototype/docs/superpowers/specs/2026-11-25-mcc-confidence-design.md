@@ -1,0 +1,114 @@
+# MCC confidence check: design
+
+Date: 2026-11-25
+Status: approved in brainstorming, waiting for spec review
+
+## Problem
+
+Today an MCC found in the `MCC` table (`real/brands.py`) is trusted blindly. Only one code
+(`5813`, listed in `MCC_ASK_LLM`) is sent to the LLM first. Bank MCCs are often generic or
+wrong for the actual shop (example: a sports association registered as `5813`, bars), and
+nothing checks whether amount, hours, name or OpenStreetMap agree with the code.
+
+## Goal
+
+When the MCC is the level that would decide a shop, compute a confidence score from several
+signals. A high score keeps today's behavior. A low score marks the shop as "MCC unsure" and
+sends it to the LLM with the reasons, falling back to OpenStreetMap and then to the MCC
+itself, flagged for review.
+
+## Scope
+
+- In scope: shops that today reach the MCC level of the cascade (no correction, no chain,
+  no keyword, no similar name decided them).
+- Out of scope: checking name-based levels against the MCC (brand, keyword, twin stay as
+  they are); a machine-learning model (possible later as one more signal).
+
+## Decisions
+
+| Topic | Decision |
+|---|---|
+| Who decides on doubt | Mixed: script scores, LLM only for low scores |
+| Normal amounts | Fixed table blended with the user's own history |
+| Direction of the check | Only when the MCC would decide |
+| No LLM / LLM says "?" | OpenStreetMap, else MCC with level "MCC (unsure)" |
+| Scoring method | Weighted sum of signals, fixed weights |
+| Unit of scoring | Per shop (median amount, usual hours), not per payment |
+
+## Components
+
+### New module `real/mcc_check.py`
+
+Pure logic: no LLM calls, no file access, testable alone.
+
+- `MCC_TRUST: dict[str, float]`: base reliability of a code, 0..1. Specific codes high
+  (`5411`, `5912`, `5541`: 0.9), restaurants medium (`5812`: 0.7), mixed codes low
+  (`5813`: 0.4). Codes in `MCC` without an entry: 0.6.
+- `FIXED_RANGES: dict[str, tuple[float, float]]`: plausible amount range in EUR per
+  subcategory (bars 1-30, fast food 3-40, supermarkets 2-250, ...).
+- `HOURS: dict[str, set[int]]`: plausible hours per subcategory (bars 7-03, supermarkets
+  7-22, ...). Subcategories without an entry: hours signal skipped.
+- `CONFLICT_WORDS: dict[str, list[str]]`: words in a shop name that contradict a
+  subcategory (for "Bars and pubs": `ASD`, `SPORT`, `PALESTRA`, ...). Matched on whole
+  words of the normalized name.
+- `learn_ranges(samples) -> dict[str, tuple[float, float]]`: `samples` is a list of
+  `(subcategory, amount)` from reliable levels only (user correction, chain dictionary,
+  keywords). Per subcategory: p5 and p95 of the user's amounts, blended with the fixed
+  range using `w = n / (n + K)`, `K = 20`:
+  `range = w * user_range + (1 - w) * fixed_range` (each bound blended separately).
+  Subcategories with no fixed range and n < 5: no range.
+- `score(code, category, sub, amounts, hours, name, osm_category) -> (float, list[str])`:
+  returns the score and human-readable reasons.
+
+### Scoring
+
+Start from `MCC_TRUST[code]`, then:
+
+- Amount: median of `amounts` outside the range: subtract
+  `min(0.4, 0.2 * |log2(median / nearest_bound)|)`. Halved when the shop has fewer than 3
+  payments. Reason: `"median amount 180.00 EUR > 40.00 EUR (Fast food)"`.
+- Hours: subtract `0.3 * share of payments outside HOURS[sub]`. Skipped when the CSV has
+  no time. Reason: `"62% of payments outside usual hours"`.
+- Name: any conflict word: subtract 0.4. Reason: `"name contains 'ASD'"`.
+- OpenStreetMap: different main category: subtract 0.3; same main category: add 0.1.
+  Skipped without an OSM hit. Reason: `"OpenStreetMap says Health and personal care"`.
+
+Clamp to 0..1. Shop is "MCC unsure" when `score < MCC_MIN_SCORE` (default 0.5, read from
+`.env`).
+
+Worked example: code `5813`, name with `ASD`: 0.4 - 0.4 = 0.0, unsure.
+
+## Changes to `run_real.py`
+
+- New method `learn_mcc_scores(txs)`, called after `learn_mcc`, `learn_places`,
+  `learn_profiles` and after OSM is loaded. Builds the reliable samples, calls
+  `learn_ranges`, then stores `self.mcc_score[shop] = (score, reasons)` for every shop
+  whose MCC is in the table.
+- `mcc_hit(key, mcc, fallback)`: replaces the `MCC_ASK_LLM` check with
+  `self.mcc_unsure(key)`. Unsure shops answer only with `fallback=True`.
+- `MCC_ASK_LLM` is removed from `real/brands.py`; `5813` gets a low `MCC_TRUST`.
+- `prepare_llm`: unsure shops are already included (because `mcc_hit` returns `None`);
+  their reasons are appended to the context string sent with the MCC. The LLM cache key
+  (`akey`) does not change.
+- `categorize`, unsure shop: LLM answer, else OSM hit, else MCC table answer with new
+  level `L_MCC_UNSURE = "MCC (unsure)"`. Confident MCC: unchanged.
+- `LEVELS` gets `L_MCC_UNSURE`; the dashboard shows it among the cases to review.
+- Report: new section "Unsure MCC" listing shop, code, score, reasons and final level.
+
+## Error handling
+
+- Missing hour, city or OSM data: that signal is skipped, never penalized.
+- `MCC_MIN_SCORE` not a number: warn once and use 0.5.
+- User corrections always win; the score never touches them.
+
+## Testing
+
+- `tests/test_mcc_check.py` with `unittest` (no new dependency):
+  - each signal, with and without penalty;
+  - `learn_ranges` blend at n = 0, 20, 80;
+  - code `5813` + `ASD` name gives unsure;
+  - normal supermarket on `5411` stays confident;
+  - fewer than 3 payments halves the amount penalty.
+- End-to-end on synthetic data (`spark/synthetic.py`, which has MCCs): compare categories
+  before and after; only shops flagged unsure may change.
+- Real Revolut CSV has no MCC: run it to confirm no change.
