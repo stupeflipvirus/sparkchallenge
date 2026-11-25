@@ -375,6 +375,13 @@ def report_cascade(txs, cascade):
         print("\nFound on OpenStreetMap (name on the statement = name on the map):")
         for (desc, place, main, sub), n in osm.most_common(12):
             print(f"  {desc[:24]:<24} = {place[:24]:<24} → {main} › {sub}  ({n})")
+    unsure = sorted((s, n, r) for n, (s, r) in cascade.mcc_scores.items() if s < cascade.mcc_min)
+    if unsure:
+        final = {t.key: t.level for t in card}
+        print(f"\nUnsure MCC: {len(unsure)} shops whose code does not fit their payments:")
+        for s, n, reasons in unsure[:12]:
+            print(f"  {n[:24]:<24} MCC {cascade.mcc_of[n]}  score {s:.2f}  → {final.get(n, '?')}")
+            print(f"      {'; '.join(txt for _, txt in reasons)}")
     unk = Counter(t.description for t in card if t.level == L_UNK)
     if unk:
         print(f"\nTo review: {sum(unk.values())} payments at {len(unk)} shops. Most frequent:")
@@ -573,7 +580,7 @@ def read_labels(path):
     return labels, notes
 
 
-def evaluate(txs, labels, answers, notes=None, cascade_known=(), osm=None):
+def evaluate(txs, labels, answers, notes=None, cascade_known=(), osm=None, mcc_min=MIN_SCORE):
     all_card = [t for t in txs if t.kind == "card" and t.amount < 0]
     card = [t for t in all_card if t.key in labels]
     line("═")
@@ -602,8 +609,10 @@ def evaluate(txs, labels, answers, notes=None, cascade_known=(), osm=None):
     print("\nIf you correct each error the first time you see it, month by month:")
     cas = RealCascade(answers)
     cas.osm = osm
+    cas.mcc_min = mcc_min
     cas.learn_mcc(txs)
     cas.learn_places(txs)
+    cas.learn_mcc_scores(txs)
     cas.learn_twins(txs, cascade_known, cas.resolved_names(txs))
     per_month = defaultdict(lambda: [0, 0, 0])   # total, right, corrections
     for t in txs:
@@ -684,6 +693,9 @@ def main():
             cascade.osm = OSMIndex.for_cities(cities, OSM_DIR)
         except OSMError as e:
             sys.exit(f"OpenStreetMap not available: {e}")
+    from spark.env import load_env
+    cascade.mcc_min = parse_min_score(load_env().get("MCC_MIN_SCORE"))
+    n_unsure = cascade.learn_mcc_scores(txs)
     remembered = (json.loads(MEMORY.read_text(encoding="utf-8")) if MEMORY.exists() else [])
     cascade.learn_twins(txs, remembered, cascade.resolved_names(txs))
     try:
@@ -705,7 +717,8 @@ def main():
         print(f"Your corrections applied: {n_corr} shops (input/{CORRECTIONS.name}).")
     n_card = sum(1 for t in txs if t.kind == "card" and t.amount < 0)
     print(f"MCC code present in {with_mcc} of {n_card} card payments: "
-          + ("used as a level of the cascade.\n" if with_mcc else
+          + (f"used as a level of the cascade, {n_unsure} shops with an unsure code.\n"
+             if with_mcc else
              "no column, MCC level skipped.\n"))
     print(f"Shop city known for {with_city} of {n_card} card payments"
           + (": passed to the LLM as context.\n" if with_city else ".\n"))
@@ -719,7 +732,7 @@ def main():
     print(f"\nEvery transaction, with category and level, is in {paths.CATEGORIZED}")
     if args.labels:
         print()
-        evaluate(txs, labels, cascade.answers, notes, cascade.known, cascade.osm)
+        evaluate(txs, labels, cascade.answers, notes, cascade.known, cascade.osm, cascade.mcc_min)
     else:
         n = write_label_sheet(txs, paths.LABELS_SHEET)
         print(f"\nTo measure accuracy: fill in {paths.LABELS_SHEET} ({n} shops), "
