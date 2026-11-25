@@ -89,6 +89,14 @@ class CascadeMccTest(unittest.TestCase):
         t = categorized(c, self.pricey)
         self.assertEqual(t.level, L_MCC_UNSURE)
 
+    def test_agreeing_osm_does_not_resolve_unsure_shop_for_twins(self):
+        c = cascade(self.pricey, osm=self.osm_same)
+        self.assertNotIn("LOCALE BRUNI", c.resolved_names(self.pricey))
+
+    def test_disagreeing_osm_resolves_unsure_shop(self):
+        c = cascade(self.tennis, osm=self.osm_other)
+        self.assertEqual(c.resolved_names(self.tennis)["TENNIS ROSSI"][0], "Health and personal care")
+
     def test_prepare_llm_asks_only_shops_osm_cannot_settle(self):
         txs = self.confident + self.tennis + self.pricey
         osm = FakeOSM({**self.osm_other.hits, **self.osm_same.hits})

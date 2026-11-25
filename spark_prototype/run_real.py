@@ -256,7 +256,8 @@ class RealCascade:
             if n in self.personal:
                 out[n] = (self.personal[n], self.personal_sub.get(n, NO_SUB))
                 continue
-            hit = self.mcc_hit(n) or self.osm_hit(n, t.description)
+            hit = self.mcc_hit(n) or (self.osm_hit(n, t.description)
+                                      if self.osm_decides(n, t.description) else None)
             main, sub = (hit[0], hit[1]) if hit else parse_answer(self.answer(n))
             if main:
                 out[n] = (main, sub)
