@@ -13,9 +13,9 @@ nothing checks whether amount, hours, name or OpenStreetMap agree with the code.
 ## Goal
 
 When the MCC is the level that would decide a shop, compute a confidence score from several
-signals. A high score keeps today's behavior. A low score marks the shop as "MCC unsure" and
-sends it to the LLM with the reasons, falling back to OpenStreetMap and then to the MCC
-itself, flagged for review.
+signals. A high score keeps today's behavior. A low score marks the shop as "MCC unsure":
+OpenStreetMap decides if it finds a different category, otherwise the LLM is asked with the
+reasons, and as a last resort the MCC itself is used, flagged for review.
 
 ## Scope
 
@@ -31,7 +31,7 @@ itself, flagged for review.
 | Who decides on doubt | Mixed: script scores, LLM only for low scores |
 | Normal amounts | Fixed table blended with the user's own history |
 | Direction of the check | Only when the MCC would decide |
-| No LLM / LLM says "?" | OpenStreetMap, else MCC with level "MCC (unsure)" |
+| Order on doubt | OpenStreetMap (only if it differs from the MCC), then LLM, then MCC with level "MCC (unsure)" |
 | Scoring method | Weighted sum of signals, fixed weights |
 | Unit of scoring | Per shop (median amount, usual hours), not per payment |
 
@@ -87,11 +87,17 @@ Worked example: code `5813`, name with `ASD`: 0.4 - 0.4 = 0.0, unsure.
 - `mcc_hit(key, mcc, fallback)`: replaces the `MCC_ASK_LLM` check with
   `self.mcc_unsure(key)`. Unsure shops answer only with `fallback=True`.
 - `MCC_ASK_LLM` is removed from `real/brands.py`; `5813` gets a low `MCC_TRUST`.
-- `prepare_llm`: unsure shops are already included (because `mcc_hit` returns `None`);
-  their reasons are appended to the context string sent with the MCC. The LLM cache key
-  (`akey`) does not change.
-- `categorize`, unsure shop: LLM answer, else OSM hit, else MCC table answer with new
-  level `L_MCC_UNSURE = "MCC (unsure)"`. Confident MCC: unchanged.
+- New helper `osm_overrides(key, description)`: true when the shop is unsure and OSM has a
+  hit whose main category differs from the MCC one. An OSM hit that agrees with the MCC
+  does not settle an unsure shop: the doubt came from other signals, so the LLM is asked.
+- `prepare_llm`: unsure shops are included unless `osm_overrides` is true. The current
+  filter `not self.osm_hit(...)` is replaced for unsure shops by `not osm_overrides(...)`,
+  so an agreeing OSM hit no longer keeps them out. Their reasons are appended to the
+  context string sent with the MCC. The LLM cache key (`akey`) does not change.
+- `categorize`, unsure shop: OSM hit with a different category (level OSM), else LLM
+  answer, else MCC table answer with new level `L_MCC_UNSURE = "MCC (unsure)"`.
+  Confident MCC: unchanged. OSM is only available with `--osm` and for cities in
+  `OSM_CITIES`; without it the order is LLM, then MCC (unsure).
 - `LEVELS` gets `L_MCC_UNSURE`; the dashboard shows it among the cases to review.
 - Report: new section "Unsure MCC" listing shop, code, score, reasons and final level.
 
@@ -109,6 +115,9 @@ Worked example: code `5813`, name with `ASD`: 0.4 - 0.4 = 0.0, unsure.
   - code `5813` + `ASD` name gives unsure;
   - normal supermarket on `5411` stays confident;
   - fewer than 3 payments halves the amount penalty.
+- `run_real.py` order on unsure shops: OSM with a different category wins without an LLM
+  call; OSM agreeing with the MCC still goes to the LLM; no OSM and no LLM answer gives
+  "MCC (unsure)".
 - End-to-end on synthetic data (`spark/synthetic.py`, which has MCCs): compare categories
   before and after; only shops flagged unsure may change.
 - Real Revolut CSV has no MCC: run it to confirm no change.
