@@ -228,14 +228,14 @@ class RealCascade:
                 text += f", mostly {lo:02d}-{hi + 1:02d}h" if lo != hi else f", around {lo:02d}h"
             self.profiles[n] = text
 
-    def mcc_hit(self, key, mcc="", fallback=False):
+    def mcc_hit(self, key, fallback=False):
         """Category from the MCC table. Shops whose code does not fit their payments
         (mcc_unsure) answer only with fallback=True, after OpenStreetMap and the LLM."""
         if not self.use_mcc:
             return None
         if not fallback and self.mcc_unsure(key):
             return None
-        return MCC.get(self.mcc_of.get(key, ""))     # the shop's code; `mcc` is ignored
+        return MCC.get(self.mcc_of.get(key, ""))
 
     def akey(self, name):
         """Cache key of an LLM answer: the name, plus the MCC and the city when known, so that
@@ -332,15 +332,15 @@ class RealCascade:
             elif key in self.twins:
                 tx.category, tx.sub, tx.twin = self.twins[key]
                 tx.level = L_TWIN
-            elif self.mcc_hit(key, tx.mcc):
-                (tx.category, tx.sub), tx.level = self.mcc_hit(key, tx.mcc), L_MCC
+            elif self.mcc_hit(key):
+                (tx.category, tx.sub), tx.level = self.mcc_hit(key), L_MCC
             elif self.osm_decides(key, tx.description):
                 tx.category, tx.sub, tx.osm = self.osm_hit(key, tx.description)
                 tx.level = L_OSM
             else:
                 self.asked.add(key)
                 main, sub = parse_answer(self.answer(key))
-                fallback = self.mcc_hit(key, tx.mcc, fallback=True)
+                fallback = self.mcc_hit(key, fallback=True)
                 if main:
                     tx.category, tx.sub, tx.level = main, sub, L_LLM
                 elif fallback:                  # unsure MCC, nobody better: table answer, flagged
