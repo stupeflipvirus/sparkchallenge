@@ -345,7 +345,7 @@ class RealCascade:
                     tx.category, tx.sub, tx.level = main, sub, L_LLM
                 elif fallback:                  # unsure MCC, nobody better: table answer, flagged
                     (tx.category, tx.sub) = fallback
-                    tx.level = L_MCC_UNSURE if self.mcc_unsure(key) else L_MCC
+                    tx.level = L_MCC_UNSURE
                 else:
                     tx.category, tx.level = "To review", L_UNK
 

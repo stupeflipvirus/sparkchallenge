@@ -62,7 +62,7 @@ class ScoreTest(unittest.TestCase):
 
     def test_low_trust_code_is_a_reason(self):
         s, r = score("5813", "Restaurants and bars", "Pubs and cocktail bars", [], [], "LOCALE BRUNI")
-        self.assertAlmostEqual(s, 0.4)
+        self.assertAlmostEqual(s, 0.35)
         self.assertEqual(self.kinds(r), ["code"])
         self.assertIn("5813", r[0][1])
 
@@ -121,6 +121,11 @@ class ScoreTest(unittest.TestCase):
         s, _ = score("5812", "Restaurants and bars", "Restaurants and pizzerias", [], [],
                      "PUNTO GIALLI", osm_main="Restaurants and bars")
         self.assertAlmostEqual(s, 0.8)
+
+    def test_bar_code_stays_unsure_when_osm_agrees(self):
+        s, _ = score("5813", "Restaurants and bars", "Pubs and cocktail bars", [], [],
+                     "LOCALE BRUNI", osm_main="Restaurants and bars")
+        self.assertLess(s, 0.5)
 
     def test_clamped_to_zero(self):
         s, _ = score("5813", "Restaurants and bars", "Pubs and cocktail bars", [500] * 3, [],

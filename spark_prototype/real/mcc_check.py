@@ -23,7 +23,7 @@ MCC_TRUST = {
     "4112": 0.9, "4511": 0.9, "7523": 0.9, "8043": 0.9, "5462": 0.8, "5441": 0.8,
     "5814": 0.7, "5812": 0.7, "5811": 0.6, "5499": 0.6,
     # codes that cover places of different kinds
-    "5813": 0.4,     # bars and pubs, but also clubs and associations with a bar
+    "5813": 0.35,   # bars and pubs, but also clubs and associations with a bar
     "7997": 0.4,     # gyms, but also any club with members
     "5964": 0.4,     # direct marketing: any online shop
     "8299": 0.3,     # "educational services": a catch-all
