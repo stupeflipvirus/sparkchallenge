@@ -1,7 +1,7 @@
 import unittest
 
 from real.brands import keyword
-from real.mcc_check import NAME_HINTS, learn_ranges, score
+from real.mcc_check import NAME_HINTS, learn_ranges, parse_min_score, score
 
 
 class LearnRangesTest(unittest.TestCase):
@@ -113,6 +113,19 @@ class ScoreTest(unittest.TestCase):
     def test_hint_words_are_not_keywords(self):
         for word in NAME_HINTS:
             self.assertIsNone(keyword(word)[0], f"{word} is a keyword: remove it from NAME_HINTS")
+
+
+class ParseMinScoreTest(unittest.TestCase):
+    def test_default_when_missing(self):
+        self.assertEqual(parse_min_score(None), 0.5)
+        self.assertEqual(parse_min_score(""), 0.5)
+
+    def test_value(self):
+        self.assertEqual(parse_min_score(" 0.4 "), 0.4)
+
+    def test_bad_values_fall_back(self):
+        self.assertEqual(parse_min_score("abc"), 0.5)
+        self.assertEqual(parse_min_score("1.5"), 0.5)
 
 
 if __name__ == "__main__":

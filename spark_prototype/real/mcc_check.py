@@ -143,3 +143,18 @@ def score(code, main, sub, amounts, hours, name, osm_main=None, ranges=FIXED_RAN
         else:
             s += 0.1
     return round(min(1.0, max(0.0, s)), 3), reasons
+
+
+def parse_min_score(raw):
+    """MCC_MIN_SCORE from .env -> float in 0..1; a wrong value warns and uses MIN_SCORE."""
+    if raw is None or not str(raw).strip():
+        return MIN_SCORE
+    try:
+        value = float(str(raw).strip())
+    except ValueError:
+        value = -1.0
+    if not 0.0 <= value <= 1.0:
+        print(f"MCC_MIN_SCORE={raw!r} is not a number between 0 and 1: using {MIN_SCORE}.",
+              file=sys.stderr)
+        return MIN_SCORE
+    return value
