@@ -731,7 +731,7 @@ function renderFix() {
   const shown = all.slice(0, fixLimit);
   $("#fix-count").textContent = `${all.length} shops` + (Object.keys(C).length ? ` · ${Object.keys(C).length} fixed by you` : "");
   $("#fix-list").innerHTML = shown.map((x, i) => {
-    const mine = C[x.key], lv = tr(x.level) === "to review" ? "unk" : tr(x.level) === "your correction" ? "mine" : "";
+    const mine = C[x.key], lv = ["to review", "MCC (unsure)"].includes(tr(x.level)) ? "unk" : tr(x.level) === "your correction" ? "mine" : "";
     const now = tr(x.cat) === "To review" ? "" : `<b>${esc(tr(x.cat))}</b>${x.sub && tr(x.sub) !== "Unspecified" && x.sub !== x.cat ? " › " + esc(tr(x.sub)) : ""}<br>`;
     return `<div class="fix-r${mine ? " saved" : ""}">
       <div><div class="nm" title="${esc(x.name)}">${esc(x.name)}</div>
