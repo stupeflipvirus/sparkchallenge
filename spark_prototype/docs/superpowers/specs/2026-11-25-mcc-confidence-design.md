@@ -48,17 +48,20 @@ Pure logic: no LLM calls, no file access, testable alone.
   subcategory (bars 1-30, fast food 3-40, supermarkets 2-250, ...).
 - `HOURS: dict[str, set[int]]`: plausible hours per subcategory (bars 7-03, supermarkets
   7-22, ...). Subcategories without an entry: hours signal skipped.
-- `CONFLICT_WORDS: dict[str, list[str]]`: words in a shop name that contradict a
-  subcategory (for "Bars and pubs": `ASD`, `SPORT`, `PALESTRA`, ...). Matched on whole
-  words of the normalized name.
+- `NAME_HINTS: dict[str, str]`: weak words in a shop name and the main category they
+  suggest (`TENNIS`, `CALCIO`, `VEREIN` -> Health and personal care; `MEDICO`, `ARZT` ->
+  Health and personal care; `OFFICINA`, `WERKSTATT` -> Transport; `SCUOLA`, `SCHULE` ->
+  Other). A hint conflicts when its main category differs from the MCC one. Only words
+  that are NOT keywords belong here: a keyword (`ASD`, `PALESTRA`, `SPORT`) already decides
+  the shop before the MCC level, so it can never reach this check. A test enforces it.
 - `learn_ranges(samples) -> dict[str, tuple[float, float]]`: `samples` is a list of
   `(subcategory, amount)` from reliable levels only (user correction, chain dictionary,
   keywords). Per subcategory: p5 and p95 of the user's amounts, blended with the fixed
   range using `w = n / (n + K)`, `K = 20`:
   `range = w * user_range + (1 - w) * fixed_range` (each bound blended separately).
   Subcategories with no fixed range and n < 5: no range.
-- `score(code, category, sub, amounts, hours, name, osm_category) -> (float, list[str])`:
-  returns the score and human-readable reasons.
+- `score(code, main, sub, amounts, hours, name, osm_main=None, ranges=FIXED_RANGES)
+  -> (float, list[tuple[str, str]])`: returns the score and `(kind, text)` reasons.
 
 ### Scoring
 
@@ -69,14 +72,20 @@ Start from `MCC_TRUST[code]`, then:
   payments. Reason: `"median amount 180.00 EUR > 40.00 EUR (Fast food)"`.
 - Hours: subtract `0.3 * share of payments outside HOURS[sub]`. Skipped when the CSV has
   no time. Reason: `"62% of payments outside usual hours"`.
-- Name: any conflict word: subtract 0.4. Reason: `"name contains 'ASD'"`.
+- Name: a hint word with a different main category: subtract 0.4. Reason:
+  `"name contains 'TENNIS' (Health and personal care)"`.
 - OpenStreetMap: different main category: subtract 0.3; same main category: add 0.1.
   Skipped without an OSM hit. Reason: `"OpenStreetMap says Health and personal care"`.
 
 Clamp to 0..1. Shop is "MCC unsure" when `score < MCC_MIN_SCORE` (default 0.5, read from
 `.env`).
 
-Worked example: code `5813`, name with `ASD`: 0.4 - 0.4 = 0.0, unsure.
+Worked example: code `5813` (Pubs and cocktail bars), name with `TENNIS`: 0.4 - 0.4 = 0.0,
+unsure.
+
+Reasons carry a kind (`code`, `amount`, `hours`, `name`, `osm`). Amount and hours reasons
+are sent to the LLM only with `--profile`, as today's profile: by default no amount leaves
+the computer (see `spark/llm.py`).
 
 ## Changes to `run_real.py`
 
@@ -127,6 +136,6 @@ Worked example: code `5813`, name with `ASD`: 0.4 - 0.4 = 0.0, unsure.
 - `run_real.py` order on unsure shops: OSM with a different category wins without an LLM
   call; OSM agreeing with the MCC still goes to the LLM; no OSM and no LLM answer gives
   "MCC (unsure)".
-- End-to-end on synthetic data (`spark/synthetic.py`, which has MCCs): compare categories
-  before and after; only shops flagged unsure may change.
+- Cascade tests in `tests/test_cascade_mcc.py`: `RealCascade` on hand-built transactions
+  with MCC, a fake OpenStreetMap and a fake LLM.
 - Real Revolut CSV has no MCC: run it to confirm no change.
