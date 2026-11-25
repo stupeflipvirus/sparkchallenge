@@ -211,6 +211,29 @@ payment categorized. The only remaining error comes from a code made up for the 
 association given 5813 (bar) instead of the more likely 7997 (sports clubs). It is an estimate:
 it must be measured again with real MCCs.
 
+### When the MCC does not fit (unsure MCC)
+
+Codes are often generic or set carelessly, so before the MCC decides a shop the script gives
+it a score from 0 to 1 (`real/mcc_check.py`):
+
+- how much the code alone says (`5411` supermarket: high; `5813` bars and clubs: low);
+- the shop's median amount against the normal range for that subcategory: a fixed table at
+  first, then more and more your own history (payments placed by corrections, chains and
+  keywords; weight `n / (n + 20)`);
+- the hours of the payments, when the CSV has them;
+- weak words in the name that point elsewhere (`TENNIS` with a bar code);
+- OpenStreetMap, when on: agreeing adds, disagreeing subtracts.
+
+Below `MCC_MIN_SCORE` (default 0.5, in `.env`) the shop is unsure: OpenStreetMap decides if it
+finds a different category, otherwise the LLM is asked with the reasons, otherwise the MCC is
+used with level **MCC (unsure)**, shown in the dashboard among the cases to review. The report
+lists every unsure shop with its score and reasons. Amounts and hours reach the LLM only with
+`--profile`.
+
+A shop the LLM has already answered "?" for (it could not tell) is not asked again, even when
+it later becomes unsure. To ask such shops again, delete their `"?"` entries from
+`output/real/llm_answers_cache.json`.
+
 ## Shop city (context for the LLM)
 
 In a bank's data every card payment carries the merchant's name, city and country
