@@ -45,9 +45,9 @@ Pure logic: no LLM calls, no file access, testable alone.
   (`5411`, `5912`, `5541`: 0.9), restaurants medium (`5812`: 0.7), mixed codes low
   (`5813`: 0.4). Codes in `MCC` without an entry: 0.6.
 - `FIXED_RANGES: dict[str, tuple[float, float]]`: plausible amount range in EUR per
-  subcategory (bars 1-30, fast food 3-40, supermarkets 2-250, ...).
-- `HOURS: dict[str, set[int]]`: plausible hours per subcategory (bars 7-03, supermarkets
-  7-22, ...). Subcategories without an entry: hours signal skipped.
+  subcategory (pubs 2-80, fast food 3-40, supermarkets 1-250, ...).
+- `HOURS: dict[str, set[int]]`: plausible hours per subcategory (pubs 10-04, supermarkets
+  7-21, ...). Subcategories without an entry: hours signal skipped.
 - `NAME_HINTS: dict[str, str]`: weak words in a shop name and the main category they
   suggest (`TENNIS`, `CALCIO`, `VEREIN` -> Health and personal care; `MEDICO`, `ARZT` ->
   Health and personal care; `OFFICINA`, `WERKSTATT` -> Transport; `SCUOLA`, `SCHULE` ->
@@ -93,8 +93,12 @@ the computer (see `spark/llm.py`).
   `learn_profiles` and after OSM is loaded. Builds the reliable samples, calls
   `learn_ranges`, then stores `self.mcc_score[shop] = (score, reasons)` for every shop
   whose MCC is in the table.
-- `mcc_hit(key, mcc, fallback)`: replaces the `MCC_ASK_LLM` check with
-  `self.mcc_unsure(key)`. Unsure shops answer only with `fallback=True`.
+- `mcc_hit(key, fallback)`: replaces the `MCC_ASK_LLM` check with
+  `self.mcc_unsure(key)`. Unsure shops answer only with `fallback=True`. It always uses the
+  shop's most frequent code (`mcc_of`), never a single transaction's code, so one shop gets
+  one level.
+- Only shops that reach the MCC level are scored: corrections, chains and keywords are
+  skipped, and twins are left out of the unsure count and report.
 - `MCC_ASK_LLM` is removed from `real/brands.py`; `5813` gets a low `MCC_TRUST`.
 - New helper `osm_overrides(key, description)`: true when the shop is unsure and OSM has a
   hit whose main category differs from the MCC one. An OSM hit that agrees with the MCC
