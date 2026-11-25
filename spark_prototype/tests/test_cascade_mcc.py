@@ -1,8 +1,10 @@
+import contextlib
+import io
 import unittest
 from datetime import date
 
 from real.brands import keyword
-from run_real import L_LLM, L_MCC, L_MCC_UNSURE, L_OSM, RealCascade
+from run_real import L_LLM, L_MCC, L_MCC_UNSURE, L_OSM, L_UNK, RealCascade, report_cascade
 from spark.synthetic import Tx
 
 PUB = ("Restaurants and bars", "Pubs and cocktail bars")
@@ -96,6 +98,32 @@ class CascadeMccTest(unittest.TestCase):
     def test_disagreeing_osm_resolves_unsure_shop(self):
         c = cascade(self.tennis, osm=self.osm_other)
         self.assertEqual(c.resolved_names(self.tennis)["TENNIS ROSSI"][0], "Health and personal care")
+
+    def test_shop_decided_by_name_is_not_scored(self):
+        self.assertIsNotNone(keyword("PIZZERIA ROSA")[0])
+        txs = [card("PIZZERIA ROSA", 300, "5813", hour=22)] * 3
+        c = cascade(txs)
+        self.assertNotIn("PIZZERIA ROSA", c.mcc_scores)
+
+    def test_one_code_per_shop(self):
+        txs = [card("CIRCOLO NERI", 20, "9999", hour=18)] * 3 + [card("CIRCOLO NERI", 20, "5813", hour=18)]
+        c = cascade(txs)
+        categorized(c, txs)
+        self.assertEqual({t.level for t in txs}, {L_UNK})
+
+    def test_mcc_off_is_never_unsure(self):
+        c = cascade(self.tennis)
+        c.use_mcc = False
+        self.assertFalse(c.mcc_unsure("TENNIS ROSSI"))
+
+    def test_report_lists_unsure_shops(self):
+        c = cascade(self.tennis)
+        categorized(c, self.tennis)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            report_cascade(self.tennis, c)
+        self.assertIn("Unsure MCC", buf.getvalue())
+        self.assertIn("TENNIS ROSSI", buf.getvalue())
 
     def test_prepare_llm_asks_only_shops_osm_cannot_settle(self):
         txs = self.confident + self.tennis + self.pricey

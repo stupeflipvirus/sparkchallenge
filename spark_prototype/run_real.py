@@ -154,6 +154,8 @@ class RealCascade:
         for n, code in self.mcc_of.items():
             if code not in MCC or n not in amounts:
                 continue
+            if n in self.personal or self.brand(n)[1] or self.kw(n)[0]:
+                continue                    # placed by name: the MCC does not decide it
             main, sub = MCC[code]
             osm = self.osm_hit(n, desc[n])
             self.mcc_scores[n] = mcc_score(code, main, sub, amounts[n], hours[n], n,
@@ -161,6 +163,8 @@ class RealCascade:
         return sum(1 for n in self.mcc_scores if self.mcc_unsure(n))
 
     def mcc_unsure(self, key):
+        if not self.use_mcc:
+            return False
         got = self.mcc_scores.get(key)
         return got is not None and got[0] < self.mcc_min
 
@@ -231,7 +235,7 @@ class RealCascade:
             return None
         if not fallback and self.mcc_unsure(key):
             return None
-        return MCC.get(mcc or self.mcc_of.get(key, ""))
+        return MCC.get(self.mcc_of.get(key, ""))     # the shop's code; `mcc` is ignored
 
     def akey(self, name):
         """Cache key of an LLM answer: the name, plus the MCC and the city when known, so that
@@ -376,7 +380,8 @@ def report_cascade(txs, cascade):
         print("\nFound on OpenStreetMap (name on the statement = name on the map):")
         for (desc, place, main, sub), n in osm.most_common(12):
             print(f"  {desc[:24]:<24} = {place[:24]:<24} → {main} › {sub}  ({n})")
-    unsure = sorted((s, n, r) for n, (s, r) in cascade.mcc_scores.items() if s < cascade.mcc_min)
+    unsure = sorted((s, n, r) for n, (s, r) in cascade.mcc_scores.items()
+                    if s < cascade.mcc_min and n not in cascade.twins)
     if unsure:
         final = {t.key: t.level for t in card}
         print(f"\nUnsure MCC: {len(unsure)} shops whose code does not fit their payments:")
@@ -696,7 +701,7 @@ def main():
             sys.exit(f"OpenStreetMap not available: {e}")
     from spark.env import load_env
     cascade.mcc_min = parse_min_score(load_env().get("MCC_MIN_SCORE"))
-    n_unsure = cascade.learn_mcc_scores(txs)
+    cascade.learn_mcc_scores(txs)
     remembered = (json.loads(MEMORY.read_text(encoding="utf-8")) if MEMORY.exists() else [])
     cascade.learn_twins(txs, remembered, cascade.resolved_names(txs))
     try:
@@ -717,6 +722,8 @@ def main():
     if n_corr:
         print(f"Your corrections applied: {n_corr} shops (input/{CORRECTIONS.name}).")
     n_card = sum(1 for t in txs if t.kind == "card" and t.amount < 0)
+    n_unsure = sum(1 for n in cascade.mcc_scores
+                   if cascade.mcc_unsure(n) and n not in cascade.twins)
     print(f"MCC code present in {with_mcc} of {n_card} card payments: "
           + (f"used as a level of the cascade, {n_unsure} shops with an unsure code.\n"
              if with_mcc else
