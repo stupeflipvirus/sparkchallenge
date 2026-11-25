@@ -20,6 +20,9 @@ class LearnRangesTest(unittest.TestCase):
         self.assertAlmostEqual(got["A"][0], 26.0)
         self.assertAlmostEqual(got["A"][1], 34.0)
 
+    def test_zero_amounts_are_ignored(self):
+        self.assertNotIn("X", learn_ranges([("X", 0.0)] * 6, {}))
+
     def test_negative_amounts_count_as_spent(self):
         got = learn_ranges([("A", -30.0)] * 20, self.FIXED)
         self.assertAlmostEqual(got["A"][0], 20.0)
@@ -31,6 +34,20 @@ class LearnRangesTest(unittest.TestCase):
 
 
 class ScoreTest(unittest.TestCase):
+    def test_zero_high_bound_does_not_crash(self):
+        s, _ = score("9999", "Other", "X", [5], [], "PUNTO GIALLI", ranges={"X": (0.0, 0.0)})
+        self.assertAlmostEqual(s, 0.6)
+
+    def test_zero_amounts_do_not_count_as_payments(self):
+        s, _ = score("5814", "Restaurants and bars", "Fast food and street food",
+                     [0, 0, 80], [], "PUNTO GIALLI")
+        self.assertAlmostEqual(s, 0.6)
+
+    def test_bad_hours_ignored(self):
+        s, r = score("5411", "Groceries", "Supermarket", [], [None, 24, 10], "PUNTO GIALLI")
+        self.assertAlmostEqual(s, 0.9)
+        self.assertEqual(r, [])
+
     def kinds(self, reasons):
         return [k for k, _ in reasons]
 

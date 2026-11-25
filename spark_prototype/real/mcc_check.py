@@ -82,7 +82,7 @@ NAME_HINTS = {
 
 def _pct(values, q):
     """Nearest-rank percentile of an already sorted list."""
-    return values[round(q * (len(values) - 1))]
+    return values[int(q * (len(values) - 1) + 0.5)]
 
 
 def learn_ranges(samples, fixed=FIXED_RANGES, k=K):
@@ -91,7 +91,8 @@ def learn_ranges(samples, fixed=FIXED_RANGES, k=K):
     Each bound is w * yours + (1 - w) * fixed, with w = n / (n + k)."""
     by_sub = defaultdict(list)
     for sub, amount in samples:
-        by_sub[sub].append(abs(amount))
+        if amount:
+            by_sub[sub].append(abs(amount))
     out = dict(fixed)
     for sub, amounts in by_sub.items():
         amounts.sort()
@@ -116,7 +117,7 @@ def score(code, main, sub, amounts, hours, name, osm_main=None, ranges=FIXED_RAN
     if s < LOW_TRUST:
         reasons.append(("code", f"MCC {code} covers different kinds of places"))
     amounts = [abs(a) for a in amounts if a]
-    if amounts and sub in ranges:
+    if amounts and sub in ranges and ranges[sub][1] > 0:
         low, high = ranges[sub]
         m = median(amounts)
         if m > high or m < low:
@@ -127,6 +128,7 @@ def score(code, main, sub, amounts, hours, name, osm_main=None, ranges=FIXED_RAN
             s -= penalty
             sign = ">" if m > high else "<"
             reasons.append(("amount", f"median amount {m:.2f} EUR {sign} {bound:.2f} EUR ({sub})"))
+    hours = [h for h in hours if h is not None and 0 <= h <= 23]
     if hours and sub in HOURS:
         off = sum(h not in HOURS[sub] for h in hours) / len(hours)
         if off:
