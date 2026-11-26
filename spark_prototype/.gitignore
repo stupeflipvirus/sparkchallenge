@@ -7,3 +7,6 @@ __pycache__/
 
 # chiave API e impostazioni locali
 .env
+
+# note di pianificazione locali
+docs/superpowers/
