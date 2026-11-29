@@ -36,259 +36,211 @@
   }
   * { box-sizing:border-box; }
   html { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-  body { font:9.6pt/1.55 Arial,Helvetica,sans-serif; color:var(--ink); margin:0; }
-  p  { margin:0 0 7pt; }
-  h1 { font-size:17pt; line-height:1.25; margin:14pt 0 8pt; }
-  h2 { font-size:11.5pt; color:var(--red); margin:13pt 0 5pt; }
+  body { font:9.6pt/1.5 Arial,Helvetica,sans-serif; color:var(--ink); margin:0; }
+  p  { margin:0 0 6pt; }
+  h1 { font-size:17pt; line-height:1.25; margin:14pt 0 7pt; }
+  h2 { font-size:11.5pt; color:var(--red); margin:11pt 0 4pt; }
   .break { break-before:page; }
   .break > h1:first-child { margin-top:0; }
-  ul { margin:0 0 8pt; padding-left:13pt; list-style:none; }
-  li { margin:0 0 3pt; position:relative; }
+  ul { margin:0 0 7pt; padding-left:13pt; list-style:none; }
+  li { margin:0 0 2pt; position:relative; }
   li::before { content:"•"; color:var(--red); font-size:8pt; line-height:inherit; position:absolute; left:-10pt; top:0; }
-  .note { background:var(--note); padding:7pt 9pt; margin:10pt 0; font-size:8.8pt; line-height:1.5; }
-  .small { font-size:7.8pt; color:var(--muted); line-height:1.45; margin-top:4pt; }
-  table { width:100%; border-collapse:collapse; font-size:8pt; line-height:1.4; margin:6pt 0 8pt; }
-  th { background:var(--head); text-align:left; font-weight:bold; padding:5pt 6pt; vertical-align:bottom; }
-  td { padding:4pt 6pt; border-bottom:1px solid var(--line); vertical-align:top; }
+  .note { background:var(--note); padding:6pt 9pt; margin:9pt 0; font-size:8.6pt; line-height:1.45; }
+  .small { font-size:7.6pt; color:var(--muted); line-height:1.4; margin-top:3pt; }
+  table { width:100%; border-collapse:collapse; font-size:8pt; line-height:1.4; margin:5pt 0 7pt; }
+  th { background:var(--head); text-align:left; font-weight:bold; padding:4pt 6pt; vertical-align:bottom; }
+  td { padding:3.5pt 6pt; border-bottom:1px solid var(--line); vertical-align:top; }
   tr { break-inside:avoid; }
 
   /* ── Cover ── */
-  .cover { height:245mm; display:flex; flex-direction:column; }
-  .cover .title { margin-top:85mm; }
-  .cover .title .name { font-size:26pt; font-weight:bold; color:var(--red); }
-  .cover .title .sub  { font-size:13pt; margin-top:4pt; }
-  .cover .desc { margin-top:18mm; color:var(--muted); font-size:9.6pt; line-height:1.6; }
-  .cover .who  { margin-top:auto; font-size:8.5pt; line-height:1.4; }
-  .cover .who span { color:var(--muted); font-size:7.5pt; }
+  .cover { height:245mm; display:flex; flex-direction:column; align-items:center; text-align:center; }
+  .cover-challenge { margin-top:52mm; font-size:8pt; font-weight:bold; letter-spacing:2pt; text-transform:uppercase; color:var(--red); }
+  .cover-rule { width:44mm; height:1.5pt; background:var(--red); margin:9pt 0 0; }
+  .cover-name { font-size:32pt; font-weight:bold; color:var(--red); line-height:1; margin-top:12pt; }
+  .cover-doctitle { margin-top:11pt; }
+  .cover-doctitle .label { font-size:11.5pt; font-weight:bold; color:var(--ink); }
+  .cover-doctitle .sub   { font-size:9.5pt; color:var(--muted); margin-top:4pt; line-height:1.5; }
+  .cover-abstract { max-width:120mm; margin-top:20mm; font-size:9pt; line-height:1.65; color:var(--muted); font-style:italic; text-align:center; }
+  .cover-who { margin-top:auto; font-size:8.5pt; line-height:1.7; color:var(--ink); }
+  .cover-who span { color:var(--muted); font-size:7.5pt; display:block; margin-top:2pt; }
 
-  /* ── 2 × 2 stat grid ── */
-  .stat-grid { display:grid; grid-template-columns:1fr 1fr; gap:8pt; margin:12pt 0 10pt; }
-  .stat-box  { background:var(--head); padding:11pt 13pt; break-inside:avoid; }
-  .stat-num  { font-size:30pt; font-weight:bold; color:var(--red); line-height:1; }
-  .stat-body { font-size:8.5pt; line-height:1.45; margin-top:5pt; }
-  .stat-src  { font-size:7pt; color:var(--muted); margin-top:6pt; border-top:1px solid var(--line); padding-top:4pt; }
+  /* ── Intro + index page ── */
+  .intro-desc { margin:0 0 14pt; }
+  .intro-desc p { font-size:9.6pt; line-height:1.55; margin:0 0 6pt; }
+  .index-title { font-size:11.5pt; color:var(--red); font-weight:bold; margin:16pt 0 10pt; border-bottom:1.5pt solid var(--red); padding-bottom:4pt; }
+  .index-entry { display:flex; align-items:baseline; padding:9pt 0; border-bottom:1px solid var(--line); break-inside:avoid; }
+  .index-entry:last-child { border-bottom:none; }
+  .index-num  { font-size:22pt; font-weight:bold; color:var(--red); min-width:32pt; line-height:1; }
+  .index-body { flex:1; }
+  .index-sec  { font-size:10.5pt; font-weight:bold; color:var(--ink); line-height:1.2; }
+  .index-sub  { font-size:8pt; color:var(--muted); margin-top:2pt; line-height:1.4; }
+  .index-page { font-size:9pt; font-weight:bold; color:var(--muted); min-width:18pt; text-align:right; align-self:flex-start; padding-top:2pt; }
+  .index-page.active { color:var(--red); }
+
+  /* ── 2×2 stat grid ── */
+  .stat-grid { display:grid; grid-template-columns:1fr 1fr; gap:7pt; margin:10pt 0 8pt; }
+  .stat-box  { background:var(--head); padding:9pt 11pt; break-inside:avoid; }
+  .stat-num  { font-size:28pt; font-weight:bold; color:var(--red); line-height:1; }
+  .stat-body { font-size:8.3pt; line-height:1.4; margin-top:4pt; }
+  .stat-src  { font-size:6.8pt; color:var(--muted); margin-top:5pt; border-top:1px solid var(--line); padding-top:3pt; }
 
   /* ── Side-by-side comparison ── */
-  .compare       { display:grid; grid-template-columns:1fr 1fr; gap:0; margin:10pt 0 4pt; border:1px solid var(--line); break-inside:avoid; }
-  .compare-col   { padding:10pt 13pt; }
+  .compare     { display:grid; grid-template-columns:1fr 1fr; gap:0; margin:9pt 0 3pt; border:1px solid var(--line); break-inside:avoid; }
+  .compare-col { padding:9pt 11pt; }
   .compare-col.l { background:var(--head); border-right:1px solid var(--line); }
   .compare-col.r { background:var(--note); }
-  .compare-head  { font-size:7.5pt; font-weight:bold; text-transform:uppercase; letter-spacing:.5pt; color:var(--muted); margin:0 0 8pt; }
-  .compare-row   { font-size:8.5pt; line-height:1.45; margin:0 0 6pt; padding:0 0 6pt; border-bottom:1px solid rgba(0,0,0,.07); }
+  .compare-head  { font-size:7.2pt; font-weight:bold; text-transform:uppercase; letter-spacing:.5pt; color:var(--muted); margin:0 0 7pt; }
+  .compare-row   { font-size:8.3pt; line-height:1.4; margin:0 0 5pt; padding:0 0 5pt; border-bottom:1px solid rgba(0,0,0,.07); }
   .compare-row:last-child { border-bottom:none; margin-bottom:0; padding-bottom:0; }
   .compare-row b { color:var(--red); }
 
   /* ── Horizontal bar chart ── */
-  .hbar         { margin:10pt 0 2pt; font-size:8pt; }
-  .hbar-row     { display:flex; align-items:center; height:20pt; }
-  .hbar-label   { width:36%; font-size:8pt; line-height:1.3; padding-right:8pt; }
-  .hbar-track   { flex:1; background:var(--line); height:9pt; position:relative; }
-  .hbar-fill    { position:absolute; left:0; top:0; bottom:0; background:#6b6560; }
+  .hbar       { margin:8pt 0 2pt; font-size:8pt; }
+  .hbar-row   { display:flex; align-items:center; height:19pt; }
+  .hbar-label { width:36%; font-size:8pt; line-height:1.3; padding-right:7pt; }
+  .hbar-track { flex:1; background:var(--line); height:9pt; position:relative; }
+  .hbar-fill  { position:absolute; left:0; top:0; bottom:0; background:#6b6560; }
   .hbar-fill.hi { background:var(--red); }
-  .hbar-val     { width:34pt; padding-left:7pt; font-weight:bold; color:var(--ink); }
-  .hbar-note    { width:70pt; font-size:7.5pt; color:var(--muted); padding-left:5pt; }
+  .hbar-val   { width:30pt; padding-left:6pt; font-weight:bold; }
+  .hbar-note  { width:66pt; font-size:7.3pt; color:var(--muted); padding-left:4pt; }
 
   /* ── Indicator rows ── */
-  .ind-row  { display:flex; align-items:baseline; padding:6pt 0; border-bottom:1px solid var(--line); break-inside:avoid; }
+  .ind-row  { display:flex; align-items:baseline; padding:5pt 0; border-bottom:1px solid var(--line); break-inside:avoid; }
   .ind-row:last-child { border-bottom:none; }
-  .ind-pct  { font-size:16pt; font-weight:bold; color:var(--red); min-width:50pt; line-height:1; }
-  .ind-text { font-size:8.5pt; line-height:1.45; flex:1; }
-  .ind-src  { font-size:7pt; color:var(--muted); padding-left:8pt; align-self:center; white-space:nowrap; }
+  .ind-pct  { font-size:15pt; font-weight:bold; color:var(--red); min-width:46pt; line-height:1; }
+  .ind-text { font-size:8.3pt; line-height:1.4; flex:1; }
+  .ind-src  { font-size:6.8pt; color:var(--muted); padding-left:7pt; align-self:center; white-space:nowrap; }
 
   /* ── Bubble row ── */
-  .bubble-row { display:flex; gap:7pt; margin:10pt 0 2pt; }
-  .bubble     { flex:1; background:var(--head); text-align:center; padding:10pt 7pt; break-inside:avoid; }
-  .bubble-n   { font-size:19pt; font-weight:bold; color:var(--red); line-height:1; }
-  .bubble-t   { font-size:7.5pt; color:var(--ink); line-height:1.4; margin-top:4pt; }
+  .bubble-row { display:flex; gap:6pt; margin:9pt 0 2pt; }
+  .bubble     { flex:1; background:var(--head); text-align:center; padding:9pt 6pt; break-inside:avoid; }
+  .bubble-n   { font-size:18pt; font-weight:bold; color:var(--red); line-height:1; }
+  .bubble-t   { font-size:7.3pt; color:var(--ink); line-height:1.35; margin-top:3pt; }
 
   /* ── Pull-quote ── */
-  .pullquote { border-left:3pt solid var(--red); padding:6pt 12pt; margin:11pt 0; background:var(--head); font-size:9.8pt; font-style:italic; line-height:1.5; }
+  .pullquote { border-left:3pt solid var(--red); padding:5pt 11pt; margin:9pt 0; background:var(--head); font-size:9.5pt; font-style:italic; line-height:1.45; }
 
-  /* ── Rule ── */
-  hr { border:none; border-top:1px solid var(--line); margin:12pt 0; }
+  hr { border:none; border-top:1px solid var(--line); margin:10pt 0; }
 </style>
 </head>
 <body>
 
-<!-- ══════════════════════════════════════════════
-     COVER
-══════════════════════════════════════════════ -->
+<!-- ══════════════════ COVER (p.1) ══════════════════ -->
 <section class="cover">
-  <div class="title">
-    <div class="name">SparkLens</div>
-    <div class="sub">The problem: why young people cannot see where their money goes</div>
+  <div class="cover-challenge">Spark Challenge 2026</div>
+  <div class="cover-rule"></div>
+  <div class="cover-name">SparkLens</div>
+  <div class="cover-doctitle">
+    <div class="label">The problem</div>
+    <div class="sub">Why young people cannot see where their money goes</div>
   </div>
-  <div class="desc">
-    A close reading of the data behind financial invisibility among under-30s in Italy —<br>
-    who is affected, why the problem persists, and why the demand for a solution<br>
-    is already there, waiting inside the bank account.
+  <div class="cover-abstract">
+    Most young people in Italy check their balance regularly but cannot say where their money goes by category. This document examines the scale of that gap, who it affects most, why the problem persists despite widespread intent to improve, and why the demand for an automatic in-bank solution is already measurable.
   </div>
-  <div class="who">
-    <b>Project by the DreamTeam</b><br>
-    Riccardo Lentini, Filippo Zanasi, Riccardo Loreggia<br>
-    <span>Spark Challenge 2026 · prototype of 25 November 2026</span>
+  <div class="cover-who">
+    <b>DreamTeam</b> · Riccardo Lentini, Filippo Zanasi, Riccardo Loreggia<br>
+    <span>November 2026</span>
   </div>
 </section>
 
 
-<!-- ══════════════════════════════════════════════
-     IN SHORT
-══════════════════════════════════════════════ -->
+<!-- ══════════════════ INTRO + INDEX (p.2) ══════════════════ -->
 <section class="break">
-<h1>In short</h1>
 
-<p>Young people in Italy do not lack attention to money. What they lack is a structured view of where it goes. Survey after survey, 18-to-30-year-olds describe themselves as careful and financially conscious — yet when their actual behaviour is measured, the picture is very different: most have no monthly budget, cannot say how much they spent on food last month, and many struggle to cover even basic expenses. This is not negligence. It is a structural problem of visibility.</p>
+  <div class="intro-desc">
+    <p>SparkLens adds automatic spending categories and a monthly budget to the Sparkasse ON app, built for young customers under 30 in South Tyrol. Every card payment, direct debit and transfer is categorized as it arrives, with no manual setup and no third-party connection required. The categories then drive a budget per category, a safe-to-spend amount, and short financial education tips at the right moment.</p>
+    <p>The core insight is simple: the bank already holds the data. Every transaction arrives with a merchant name, a date, an amount, and a Merchant Category Code assigned by the card network. SparkLens turns that existing information into the category breakdown that is currently invisible to the customer, without asking them to do anything extra.</p>
+    <p>This document is the expanded problem section of the project. It lays out the evidence for why the problem exists, who it affects most, why it persists despite widespread intent to improve, and why the demand for an automatic solution from inside the bank is already measurable.</p>
+  </div>
 
-<p>The bank statement shows a list of shop names and amounts. It does not say that €340 went to restaurants, €120 to subscriptions, and €280 to groceries this month. Building that picture by hand — going through dozens of lines, recognising each merchant, grouping and summing by category — takes consistent effort that most people will not invest every month. Without the breakdown, the only signal left is the account balance; and by the time the balance signals danger, it is too late to act.</p>
+  <div class="note"><b>How to read this document.</b> Every figure links to its source. Figures marked <i>team calculation</i> or <i>estimate</i> are ours. Some sources (Nomisma, Intrum, Revolut, SumUp) were commissioned by companies with a commercial interest in the topic; these biases are flagged where relevant, but different studies with different sponsors and different samples all converge on the same direction.</div>
 
-<p>This document lays out the evidence in five sections. <b>Section 1</b> measures the scale of the problem with four independent data points. <b>Section 2</b> explains the paradox between declared attention and actual financial behaviour. <b>Section 3</b> identifies who is most exposed and why the consequences fall hardest on under-30s. <b>Section 4</b> examines why the problem persists despite widespread intent to improve. <b>Section 5</b> shows that the demand for an automatic solution — from inside the bank — already exists and is measurable.</p>
+  <div class="index-title">Document index</div>
 
-<div class="note"><b>How to read this document.</b> Every figure links to its source; the table at the end of this document names the exact paragraph to check. Figures marked <i>team calculation</i> or <i>estimate</i> are ours. Nomisma and Intrum were commissioned by companies with a commercial interest in the topic (debt relief, credit management); Gimme5 surveyed its own user base; Revolut and SumUp sell finance products. These biases are flagged where they are most relevant, but they do not invalidate the direction of the data — different studies, with different sponsors and different samples, all converge on the same picture.</div>
+  <div class="index-entry">
+    <div class="index-num">1</div>
+    <div class="index-body">
+      <div class="index-sec">The problem</div>
+      <div class="index-sub">Why young people cannot see where their money goes: the scale of the problem, the gap between declared attention and actual control, who is most exposed, why it persists, and the existing demand for a solution.</div>
+    </div>
+    <div class="index-page active">3</div>
+  </div>
+
+  <div class="index-entry">
+    <div class="index-num">2</div>
+    <div class="index-body">
+      <div class="index-sec">The proposal</div>
+      <div class="index-sub">SparkLens inside the Sparkasse ON app: automatic categorization cascade, budget per category, safe-to-spend amount, Spark tips. What is new compared to Revolut, N26 and existing Sparkasse features.</div>
+    </div>
+    <div class="index-page">·</div>
+  </div>
+
+  <div class="index-entry">
+    <div class="index-num">3</div>
+    <div class="index-body">
+      <div class="index-sec">Implementation</div>
+      <div class="index-sub">Phases and timeline from discovery to rollout, effort estimate (10–12 person-months), GDPR and AI Act constraints, pilot plan with unibz students and Spark participants.</div>
+    </div>
+    <div class="index-page">·</div>
+  </div>
+
+  <div class="index-entry">
+    <div class="index-num">4</div>
+    <div class="index-body">
+      <div class="index-sec">Expected results</div>
+      <div class="index-sub">KPIs and targets: categorization accuracy ≥ 85%, adoption ≥ 60%, lasting use ≥ 50% after three months, budgeting habit ≥ 30%, awareness shift measured before and after the pilot.</div>
+    </div>
+    <div class="index-page">·</div>
+  </div>
+
 </section>
 
 
-<!-- ══════════════════════════════════════════════
-     SECTION 1 — THE SCALE
-══════════════════════════════════════════════ -->
+<!-- ══ §1 + §2 — scale + tracking (p.3–4) ══ -->
 <section class="break">
-<h1>1. The scale of the problem</h1>
+<h1>1. A generation with little margin</h1>
 
-<p>Four independent studies — using different research organisations, different samples, and different methodologies — converge on the same finding. The figures below cannot be subtracted from one another, because they come from surveys with different populations and different years. But they all point in the same direction: a substantial share of young Italians are not in control of their spending, even when they believe they are.</p>
+<p>Young people in Italy are not particularly careless with money. The issue is simpler: they often do not know where it goes. Four independent surveys, run at different times and by different organisations, all arrive at the same picture.</p>
 
 <div class="stat-grid">
   <div class="stat-box">
     <div class="stat-num">72%</div>
-    <div class="stat-body">of 18–25 year-olds without a job — and <b>62%</b> of those with one — cannot cover their monthly expenses. The study attributes this partly to a difficulty in managing the balance between available resources and spending patterns.</div>
-    <div class="stat-src">Nomisma for Esdebitami Retake, Oct 2023 · 1,000 people aged 18–25 · agi.it, paragraph on family support</div>
+    <div class="stat-body">of 18–25 year-olds without a job (and <b>62%</b> of those with one) cannot cover their monthly expenses, partly due to difficulty keeping track of what comes in and what goes out.</div>
+    <div class="stat-src">Nomisma for Esdebitami Retake, Oct 2023 · 1,000 people aged 18–25 · agi.it</div>
   </div>
   <div class="stat-box">
     <div class="stat-num">75%</div>
-    <div class="stat-body">of Italian Gen Z admit they struggle to build solid financial habits. Only <b>55%</b> pay all their bills on time, against 75% of all Italians — a 20-point gap that reflects not income alone, but organisation.</div>
-    <div class="stat-src">Intrum, European Consumer Payment Report 2025, press release 17 Mar 2026 · intrum.it, section "Le fragilità della Gen Z"</div>
+    <div class="stat-body">of Italian Gen Z struggle to build solid financial habits. Only <b>55%</b> pay all their bills on time, against 75% of all Italians — a gap that is not about income, but about organisation.</div>
+    <div class="stat-src">Intrum, European Consumer Payment Report 2025 · intrum.it, section "Le fragilità della Gen Z"</div>
   </div>
   <div class="stat-box">
     <div class="stat-num">51.4%</div>
-    <div class="stat-body">of young people use no monthly budget of any kind. And <b>55%</b> spend less than 30 minutes a week checking their expenses — roughly four minutes a day, not enough to build any structured picture of where the money goes.</div>
-    <div class="stat-src">Gimme5 survey of its own users · milanofinanza.it, article 10 Jan 2024, second half</div>
+    <div class="stat-body">use no monthly budget of any kind, and <b>55%</b> spend less than 30 minutes a week checking their finances — roughly four minutes a day.</div>
+    <div class="stat-src">Gimme5 survey · milanofinanza.it, Jan 2024</div>
   </div>
   <div class="stat-box">
     <div class="stat-num">1 in 5</div>
-    <div class="stat-body">young people aged 18–25 do not think about how much money they have <i>before</i> making a purchase. The decision is not based on a remaining budget or a category check — it simply happens, without reference to any financial plan.</div>
-    <div class="stat-src">Nomisma for Esdebitami Retake, 2023 · focusrisparmio.com, opening paragraph</div>
+    <div class="stat-body">young people aged 18–25 do not think about how much money they have <i>before</i> making a purchase. The buy happens without any check against a remaining balance or category budget.</div>
+    <div class="stat-src">Nomisma for Esdebitami Retake, 2023 · focusrisparmio.com</div>
   </div>
 </div>
 
-<p>What these four figures share is the same underlying gap: a disconnect between intent and information. It is not that young people do not care about their finances — later sections show that the majority say they do, and that they check their account regularly. The issue is that caring does not automatically produce control. Control requires a clear view of where the money goes, broken down by category. And that view is simply not available in the standard banking interface today.</p>
+<p>These numbers come from different samples and cannot be compared directly. But they all point the same way: a large share of under-30s finish the month short, without knowing which category of spending pushed them there.</p>
 
-<p>A line in a bank statement such as <i>POS 23/11 SPAR VIA MUSEO BZ €34.80</i> tells you where and when you paid. It does not tell you that this was part of €280 spent on groceries this month, that you are on track to exceed last month by 15%, or that food is the category where you have the most room to cut. Building that picture is left entirely to the customer — manually, with phone notes or a spreadsheet, if at all.</p>
-</section>
+<h1>2. Tracking spending today: spreadsheets, notes, screenshots</h1>
 
+<p>If you want to know where your money went last month, you have to work it out yourself. A bank statement gives you a list of shop names, amounts and dates. It does not tell you that €280 went on groceries, €90 on subscriptions, or that you spent twice as much at restaurants as the month before. To build that picture you have to go through every line, recognise each merchant, group them by category and add them up by hand.</p>
 
-<!-- ══════════════════════════════════════════════
-     SECTION 2 — THE PARADOX
-══════════════════════════════════════════════ -->
-<section class="break">
-<h1>2. The paradox: attention is declared, control is missing</h1>
+<p>This is what that looks like in practice. A typical month of spending produces between 40 and 80 transaction lines. Many carry abbreviated names or POS terminal codes that give no information on their own: <i>COOP BZ 00123</i>, <i>PAM 00234</i>, <i>POS HOFER G. 02</i>. Making sense of a full month takes real effort, and that effort falls entirely on the person looking at the statement.</p>
 
-<p>The most striking pattern in the data is not the difficulty itself, but the gap between what young people report and what measurements show. When asked directly, young Italians describe themselves as financially careful — attentive to their spending, tracking their expenses, managing their money responsibly. When their actual behaviour is observed, the numbers tell a different story.</p>
-
-<p>This is not dishonesty. It is a cognitive effect that financial psychologists have documented widely: people conflate the feeling of monitoring with actual structured control. Checking the account balance, feeling mildly anxious after a large purchase, thinking about money during the month — all of these feel like financial awareness. And they are a form of awareness. But they are awareness of the total, not of the breakdown. Knowing you have €430 left does not tell you whether that is because you overspent on going out or underspent on groceries. The balance collapses all structure into a single number.</p>
-
-<div class="compare">
-  <div class="compare-col l">
-    <p class="compare-head">What young people say</p>
-    <div class="compare-row"><b>89%</b> of 18–34 year-olds say they pay attention to whether their current spending is sustainable. <span style="color:var(--muted);font-size:7.8pt;">Banca d'Italia 2023, Tavola 3, p.15</span></div>
-    <div class="compare-row"><b>91%</b> of Italians say they keep track of their expenses in some way. <span style="color:var(--muted);font-size:7.8pt;">Eurobarometer 525, 2023, Italy chart p.20</span></div>
-    <div class="compare-row">Most young people describe their financial behaviour as responsible and forward-looking when surveyed.</div>
-  </div>
-  <div class="compare-col r">
-    <p class="compare-head">What the data shows</p>
-    <div class="compare-row"><b>62–72%</b> of 18–25 year-olds cannot cover their monthly expenses — the same age group. <span style="color:var(--muted);font-size:7.8pt;">Nomisma 2023</span></div>
-    <div class="compare-row"><b>51.4%</b> have no monthly budget; <b>55%</b> spend under 30 minutes a week managing finances. <span style="color:var(--muted);font-size:7.8pt;">Gimme5 2024</span></div>
-    <div class="compare-row">Only <b>42%</b> of Gen Z save regularly, against 54% of all respondents — a 12-point gap. <span style="color:var(--muted);font-size:7.8pt;">Gimme5, finanza.com Dec 2024</span></div>
-  </div>
-</div>
-<p class="small">Sources cannot be subtracted across rows: they use different samples, ages and years. The table shows the direction, not a one-to-one comparison.</p>
-
-<p>The explanation for this paradox is structural. When young people say they "track their expenses," they most often mean they check the account balance. The balance is the only number the standard banking interface puts in front of them, clearly and immediately. Everything else — the category breakdown, the trend, the projection — requires work they are not given the tools to do without effort.</p>
-
-<div class="pullquote">Self-reported attention does not turn into a budget. The control is a feeling based on the balance, not on how spending splits across categories.</div>
-
-<p>The implication for design is direct. A solution does not need to change behaviour first. It does not need to make people more disciplined, more attentive, or more financially educated before it can help. It needs only to provide the view that is currently missing — automatically, without requiring the user to build it by hand. The attention is already there. The information is not.</p>
-</section>
-
-
-<!-- ══════════════════════════════════════════════
-     SECTION 3 — WHO PAYS
-══════════════════════════════════════════════ -->
-<section class="break">
-<h1>3. Who pays the price: under-30s with a thin margin</h1>
-
-<p>Financial invisibility affects people of all ages, but its consequences fall hardest on those with the least room for error. When the monthly margin between income and essential costs is narrow, an unnoticed spending category is not an inconvenience — it is the reason a month ends badly. And for young people in Italy today, that margin is very thin.</p>
-
-<h2>Income, dependence and the buffer that is not there</h2>
-
-<p>The economic situation of under-30s in Italy is not a temporary phase of post-university adjustment. For many, it is a structural condition: low wages, persistent family dependence, and virtually no financial buffer against unexpected costs.</p>
-
-<div style="margin:11pt 0 2pt;">
-  <div class="ind-row">
-    <div class="ind-pct">44%</div>
-    <div class="ind-text">of workers under 35 earn less than <b>€1,500 net a month</b> — rising to 56% among young women. After rent, transport and food, the remaining margin is narrow enough that a single unplanned category can determine whether the month closes positive or negative.</div>
-    <div class="ind-src">GenerationShip 2025<br>Changes Unipol · italiaoggi.it</div>
-  </div>
-  <div class="ind-row">
-    <div class="ind-pct">84%</div>
-    <div class="ind-text">of young people still depend on their family to finish their studies or cover daily expenses. For this group, managing what little independent income they have with precision is not an aspiration — it is a practical necessity, month after month.</div>
-    <div class="ind-src">CNG / Piepoli, Sept 2025<br>ilgiornale.it</div>
-  </div>
-  <div class="ind-row">
-    <div class="ind-pct">17%</div>
-    <div class="ind-text">of 18–24 year-olds could cover their living expenses for <b>six months or more</b> without borrowing — against 27% of 25–39 year-olds and higher shares in older cohorts. The financial buffer that allows a household to absorb an unexpected cost simply does not exist for most young people.</div>
-    <div class="ind-src">Eurobarometer 525, 2023<br>PDF report, Q8 by age p.33</div>
-  </div>
-  <div class="ind-row">
-    <div class="ind-pct">46%</div>
-    <div class="ind-text">of Italian Gen Z are classified as <b>financially fragile</b> — the highest share of any age group. Financial fragility here means that an unexpected expense of a few hundred euros would cause serious difficulty in covering basic needs or repaying debts on time.</div>
-    <div class="ind-src">Intrum ECPR 2025<br>intrum.it, Mar 2026</div>
-  </div>
-</div>
-
-<h2>The South Tyrol context</h2>
-
-<p>The national figures set the frame. Within South Tyrol, the target group for SparkLens — students at unibz and young workers in Bolzano — faces the same dynamics with a local layer: a bilingual commercial environment with shops in Italian and German, a cost of living that is among the highest in Italy, and a banking relationship mostly conducted through Sparkasse. For this group, a tool built on South Tyrolean shop names, local brands and the specific spending patterns of under-30s in the region is more immediately useful than a generic national product.</p>
-
-<p>The practical stakes are clear. With no financial buffer and little margin for error, the question "where did my money go this month?" is not academic. It is the question that determines whether the next month starts with a plan or a problem. The 46% fragility rate is the statistical expression of what happens systematically when spending visibility is missing and income is thin.</p>
-</section>
-
-
-<!-- ══════════════════════════════════════════════
-     SECTION 4 — WHY IT PERSISTS
-══════════════════════════════════════════════ -->
-<section class="break">
-<h1>4. Why the problem persists</h1>
-
-<p>The data in the previous sections raises an obvious question: if young people care about their money and check their accounts regularly, why is financial control so elusive? The answer lies not in motivation but in the design of the available tools — and in a structural feature of modern payments that makes tracking harder than it used to be.</p>
-
-<h2>Digital payments remove the feeling of spending</h2>
-
-<p>A meta-analysis of 71 studies across 17 countries and more than 11,000 participants finds that people spend more with cards and digital wallets than with cash — a small but consistent effect across cultures and income groups (Schomburgk, Belli &amp; Hoffmann, <i>Journal of Retailing</i>, 2024). The mechanism is well-documented: paying by tapping a phone removes the physical and emotional signal of parting with money. Spending becomes frictionless.</p>
-
-<p>As card and wallet payments have become the norm for everyday purchases — groceries, coffee, transit, delivery — the natural feedback loop of running out of physical cash has disappeared. What replaced it, the bank statement, requires active effort to interpret. The statement does not automatically answer the question that cash answered implicitly: how much is left in which area of life.</p>
-
-<h2>The statement shows shops, not categories</h2>
-
-<p>The core information problem is simple. A bank statement lists merchant names and amounts. It does not group them. A month of normal spending produces 40 to 80 transaction lines, each carrying a shop name that may be abbreviated, a POS terminal code, or an internal reference. Turning those lines into "€280 groceries, €120 restaurants, €90 subscriptions" requires going through every line, recognising what each shop is, and summing by hand. This is not a task most people will perform monthly, and it is not a task they should need to perform at all.</p>
-
-<h2>Tracking is scattered — and mostly manual</h2>
-
-<p>Among young people who do track their spending in some way, the methods are fragmented and largely manual. The chart below shows the primary tools people use to monitor their finances, ranked by frequency of use.</p>
+<p>A 2023 Nomisma survey asked young people how they track their expenses. The results show that whoever tracks does it by hand: 35% use phone notes, 32% use apps that require manually tagging each transaction, 18% keep a written diary and 12% hold on to receipts. By our calculation, around 65% of those who track at all do it through a purely manual process.</p>
 
 <div class="hbar">
   <div class="hbar-row">
     <div class="hbar-label">Bank account / balance</div>
     <div class="hbar-track"><div class="hbar-fill hi" style="width:100%"></div></div>
     <div class="hbar-val">42.6%</div>
-    <div class="hbar-note">shows total only</div>
+    <div class="hbar-note">total only, no breakdown</div>
   </div>
   <div class="hbar-row">
     <div class="hbar-label">Spreadsheet</div>
@@ -300,7 +252,7 @@
     <div class="hbar-label">Dedicated app</div>
     <div class="hbar-track"><div class="hbar-fill" style="width:52.8%"></div></div>
     <div class="hbar-val">22.5%</div>
-    <div class="hbar-note">requires tagging</div>
+    <div class="hbar-note">each transaction tagged by hand</div>
   </div>
   <div class="hbar-row">
     <div class="hbar-label">Pen and paper</div>
@@ -309,101 +261,93 @@
     <div class="hbar-note">entirely manual</div>
   </div>
 </div>
-<p class="small">Primary tool used to monitor spending · Gimme5 survey · milanofinanza.it, Jan 2024. Bar length is normalised to the highest value (42.6%); absolute percentages are shown. "Other / no tool" not shown.</p>
+<p class="small">Primary tool used to monitor spending · Gimme5 survey · milanofinanza.it, Jan 2024. Bars normalised to the highest value (42.6%); absolute percentages shown.</p>
 
-<p>Two findings stand out from this chart. First, the most common tool — checking the bank account balance — provides only a total, not a breakdown. It is precisely the tool that does not answer the question "where does my money go?" Second, 36% of young people use at least two separate apps or services for their finances (SumUp Observatory 2026): the information is scattered across platforms and never assembles automatically into one picture.</p>
+<p>The Gimme5 survey adds another detail: 42.6% of people use the bank account balance as their main financial reference point. The balance shows a total. It does not tell you which category is running high this month, whether you are ahead or behind compared to last month, or how much headroom you have before the next income arrives.</p>
 
-<p>Among those who track in detail, the method is overwhelmingly manual: phone notes (35%), dedicated apps that require manually tagging each transaction (32%), a physical diary (18%), or keeping receipts (12%). A <i>team calculation</i> from these figures puts the share doing all their tracking entirely by hand at around 65%. Manual tracking is effortful, inconsistent, and tends to break down in busy months — exactly when financial visibility matters most.</p>
-
-<h2>The cumulative cost</h2>
-
-<p>The result of these factors together is a gap in visibility that has real financial consequences. 21.3% of young people name the lack of spending control as an explicit obstacle to saving — not lack of income, but lack of information and structure (Gimme5, finanza.com, Dec 2024). Only 42% of Gen Z save regularly, against 54% of all respondents: a gap that reflects not a difference in income alone, but whether spending is structured enough to leave a predictable surplus at month end.</p>
-
-<p>The problem is not that young people are irresponsible. It is that the information infrastructure around spending — the statement, the balance, the manual tracking tools — was not designed to give them what they need: a clear, automatic picture of where the money goes, by category, every month.</p>
+<p>Manual tracking is also fragile. It works for a while, then stops — usually in a busy week, before an exam, or when motivation drops. 55% of young people spend under 30 minutes a week managing their finances. That is not enough time to keep a reliable category picture month after month, especially in the months when knowing would matter most.</p>
 </section>
 
 
-<!-- ══════════════════════════════════════════════
-     SECTION 5 — THE DEMAND
-══════════════════════════════════════════════ -->
+<!-- ══ §3 + §4 — consequences + demand (p.5–6) ══ -->
 <section class="break">
-<h1>5. The demand already exists</h1>
+<h1>3. If you cannot see how you spend, the month decides for you</h1>
 
-<p>The previous sections describe a problem that is real, widespread and poorly served by existing tools. What they do not yet show is whether users want a solution — and in what form. The data on this is consistent: the appetite for automatic spending categorization is substantial, and it is concentrated precisely in the age group and channel this project targets.</p>
+<p>The direct consequence of spending invisibility is not poor financial education. It is poor financial control. If you cannot see your categories, you cannot act before the balance drops. For young people with little to spare, that gap has real costs.</p>
 
-<h2>Latent demand for automated tools</h2>
+<div style="margin:9pt 0 2pt;">
+  <div class="ind-row">
+    <div class="ind-pct">44%</div>
+    <div class="ind-text">of workers under 35 earn less than <b>€1,500 net a month</b>, rising to 56% among women. After rent, transport and food, the margin left for everything else is narrow enough that one unnoticed spending category decides whether the month closes in the black or the red.</div>
+    <div class="ind-src">GenerationShip 2025<br>Changes Unipol · italiaoggi.it</div>
+  </div>
+  <div class="ind-row">
+    <div class="ind-pct">84%</div>
+    <div class="ind-text">of young people still depend on family support to cover daily expenses or complete their studies. For this group, managing a limited income with precision is not an aspiration; it is a practical necessity every month.</div>
+    <div class="ind-src">CNG / Piepoli, Sept 2025<br>ilgiornale.it</div>
+  </div>
+  <div class="ind-row">
+    <div class="ind-pct">17%</div>
+    <div class="ind-text">of 18–24 year-olds could cover their living expenses for <b>six months or more</b> without borrowing, against 27% of 25–39 year-olds. The financial buffer that absorbs an unexpected cost simply does not exist for most young people.</div>
+    <div class="ind-src">Eurobarometer 525, 2023<br>PDF report, Q8 by age p.33</div>
+  </div>
+  <div class="ind-row">
+    <div class="ind-pct">46%</div>
+    <div class="ind-text">of Italian Gen Z are classified as <b>financially fragile</b>, the highest share of any age group. An unexpected expense of a few hundred euros is enough to cause serious difficulty. With no buffer and no category visibility, the first unnoticed spending spike tips the month.</div>
+    <div class="ind-src">Intrum ECPR 2025<br>intrum.it, Mar 2026</div>
+  </div>
+</div>
 
-<p>A 2022 study by Revolut and Dynata surveyed 1,000 Italian adults about their relationship with finance apps. The findings reveal a large gap between current use and potential demand. Only 15% of Italians currently use a finance app to actively track and manage their spending. But 28% say they would like to try one, specifically because they expect automated tools to help them — not because of social pressure or advertising, but because they can see the problem the tool would solve. An additional 21% say they would use one if the tangible benefits were clearer or more visible. That is a potential audience nearly three times the size of the current user base, waiting for the right product.</p>
+<p>For this group, an unnoticed spending category is not a minor inconvenience. It is often the reason a month ends badly. The issue is not reckless spending; it is not being able to see clearly enough to act in time.</p>
+
+<p>The gap between what people say about their own habits and what the data shows is not a contradiction. When people say they track their spending, they usually mean they check their balance. That feels like being on top of things, and in a way it is. But a balance tells you the total, not where it went. Without the breakdown, you can only react after the fact.</p>
+
+<div class="compare">
+  <div class="compare-col l">
+    <p class="compare-head">What young people say</p>
+    <div class="compare-row"><b>89%</b> of 18–34 year-olds say they pay attention to whether their spending is sustainable. <span style="color:var(--muted);font-size:7.3pt;">Banca d'Italia 2023, Tavola 3, p.15</span></div>
+    <div class="compare-row"><b>91%</b> of Italians say they keep track of their expenses in some way. <span style="color:var(--muted);font-size:7.3pt;">Eurobarometer 525, 2023, Italy chart p.20</span></div>
+  </div>
+  <div class="compare-col r">
+    <p class="compare-head">What the data shows</p>
+    <div class="compare-row"><b>62–72%</b> of 18–25 year-olds cannot cover their monthly expenses. <span style="color:var(--muted);font-size:7.3pt;">Nomisma 2023</span></div>
+    <div class="compare-row"><b>51.4%</b> have no monthly budget; only <b>42%</b> of Gen Z save regularly, against 54% of all respondents. <span style="color:var(--muted);font-size:7.3pt;">Gimme5 2024</span></div>
+  </div>
+</div>
+<p class="small">Figures come from different surveys and cannot be subtracted across rows. The table shows direction, not a one-to-one comparison.</p>
+
+<p>Within South Tyrol the picture is the same, with an added layer: students at unibz and young workers in Bolzano navigate a bilingual environment with shops in Italian and German, a cost of living among the highest in Italy, and banking mostly through Sparkasse. A tool built on local shop names and brands is immediately more useful than a generic national product.</p>
+
+<h1>4. The demand is already there</h1>
+
+<p>The appetite for a tool that handles categorization automatically is already measurable. A 2022 study by Revolut and Dynata found that only 15% of Italians currently use a finance app to actively track spending. But 28% say they would like to try one because they expect it to help, and a further 21% would use one if the benefits were clearer. That is a potential audience nearly three times the size of those already using one.</p>
 
 <div class="bubble-row">
   <div class="bubble">
     <div class="bubble-n">15%</div>
-    <div class="bubble-t">already use a finance app to actively track spending</div>
+    <div class="bubble-t">already use a finance app to track spending</div>
   </div>
   <div class="bubble">
     <div class="bubble-n">28%</div>
-    <div class="bubble-t">would like to try — expect automation to help</div>
+    <div class="bubble-t">would like to try, expecting automation to help</div>
   </div>
   <div class="bubble">
     <div class="bubble-n">21%</div>
-    <div class="bubble-t">would use one if the benefits were more tangible</div>
+    <div class="bubble-t">would use one if the benefits were tangible</div>
   </div>
   <div class="bubble">
     <div class="bubble-n">34%</div>
-    <div class="bubble-t">of Gen Z see finance apps as a valid aid — the highest of any age group</div>
+    <div class="bubble-t">of Gen Z see finance apps as a valid aid, the highest of any age group</div>
   </div>
 </div>
-<p class="small">Revolut / Dynata, July 2022 (first three figures · corrierecomunicazioni.it) and October 2022 (fourth figure · smartweek.it). These are two separate surveys; their figures cannot be added together.</p>
+<p class="small">Revolut / Dynata, July 2022 (first three · corrierecomunicazioni.it) and October 2022 (fourth · smartweek.it). Two separate surveys; figures cannot be added together.</p>
 
-<p>The generational gradient is striking and consistent. Among all Italians, 23% see finance apps as a valid planning aid; among Millennials (25–40), 28%; among Gen Z (under 25), 34% — a consistent rise with each younger cohort. This is not a niche preference. It reflects a generation that grew up with digital tools and expects them to handle tasks that older generations handled manually or not at all.</p>
+<p>The pattern is consistent across sources. Gen Z is the age group most open to this kind of tool: 34% see finance apps as genuinely useful, against 23% of all Italians. When the question is asked specifically about automatic spending categorization, 51% of respondents say they appreciate it (SumUp Observatory, June 2026). That is not a niche preference; it is a majority answer from a broad sample.</p>
 
-<h2>Specific appetite for automatic categorization</h2>
-
-<p>When the question is narrowed to automatic spending categorization specifically — not finance apps in general — the numbers are even more direct. A June 2026 study by the SumUp Observatory found that 51% of respondents appreciate having their spending categorized automatically. This is a majority response, from a broad sample, not a user base already self-selected for financial engagement. More than half of people, when asked, say they want the category breakdown delivered to them without any manual work on their part.</p>
-
-<h2>The bank is already the preferred starting point</h2>
-
-<p>Where people want this tool matters as much as whether they want it. The bank account is already the most common tool for monitoring spending, at 42.6% of respondents (Gimme5). Smartphone apps are the preferred way for 42.1% of 18–34 year-olds to learn about managing money (Banca d'Italia, 2023, Tavola 9, p. 19). The two facts together point clearly to the right channel: the solution should live inside the banking app, where the data already arrives and where the user already goes.</p>
-
-<p>This matters enormously for adoption. A standalone finance app requires the user to connect their bank account manually, hand transaction data to a third party, and remember to open a separate interface. A feature inside the existing banking app requires none of that. The barrier to use is a single tap — and the data is already there, arriving with every payment, the moment it happens.</p>
-
-<div class="pullquote">The demand is not for a new app. It is for the information that is already in the bank account to be made readable — automatically, without work, in the place where people already look.</div>
-
-<p>SparkLens is designed around this insight. It does not ask young people to change their banking behaviour, connect external services, or manually label transactions. It takes the data the bank already holds — card payments, MCC codes, merchant names — and turns it into the category breakdown that is currently invisible. The solution lives exactly where the users already are.</p>
-
-<hr>
-
-<p>These five sections constitute the full case for the problem. The scale is documented by four independent studies. The paradox between declared attention and actual control is explained by the structural absence of category information. The most exposed group — under-30s with thin margins — is identified and quantified. The structural reasons why the problem persists despite widespread intent are clear. And the demand for an automatic, in-bank solution is measurable and substantial. What SparkLens proposes is a direct answer to each of these five points. The technical document describes how the categorization algorithm works, what it costs, and what it has already achieved on real data.</p>
+<p>The right place for this feature is not a new app. It is the bank account itself, which 42.6% of people already use as their main financial reference, and where 42.1% of 18–34 year-olds already prefer to learn about managing money (Banca d'Italia 2023, Tavola 9). 21.3% of young people name lack of spending control as an explicit obstacle to saving, not lack of income but lack of information. Only 42% of Gen Z save regularly, against 54% of all respondents. That gap does not close with more willpower. It closes when spending is visible enough to act on before the month ends.</p>
 </section>
 
 
-<!-- ══════════════════════════════════════════════
-     SOURCES
-══════════════════════════════════════════════ -->
-<section class="break">
-<h1>Sources: how to check every figure</h1>
-
-<p>Open the link in the third column and read the paragraph named in the fourth. Press articles report studies whose full reports are not public: for Nomisma, ask Nomisma or Esdebitami Retake directly for the full report.</p>
-
-<table>
-  <tr><th style="width:33%">Figure</th><th style="width:23%">Source and date</th><th style="width:16%">Open at</th><th>Where to look</th></tr>
-  <tr><td>62% / 72% cannot cover monthly expenses; difficulty managing balance</td><td>Nomisma for Esdebitami Retake, Oct 2023 · 1,000 people aged 18–25</td><td>agi.it</td><td>paragraph on family support for monthly expenses</td></tr>
-  <tr><td>1 in 5 do not think about money available before buying</td><td>Nomisma for Esdebitami Retake, 2023</td><td>focusrisparmio.com</td><td>opening paragraph</td></tr>
-  <tr><td>Tracking tools: phone notes 35%, apps 32%, diary 18%, receipts 12%</td><td>Nomisma for Esdebitami Retake, 2023</td><td>radio-food.it</td><td>paragraph on tracking expenses</td></tr>
-  <tr><td>75% struggle with habits; 55% vs 75% bills on time; 46% fragile</td><td>Intrum ECPR 2025, press release 17 Mar 2026</td><td>intrum.it</td><td>section "Le fragilità della Gen Z"</td></tr>
-  <tr><td>51.4% no budget; 55% under 30 min/week; tools 42.6 / 28.7 / 22.5 / 6.2%</td><td>Gimme5, article 10 Jan 2024</td><td>milanofinanza.it</td><td>second half of the article</td></tr>
-  <tr><td>21.3% lack of control as obstacle to saving; Gen Z saves 42% vs 54%</td><td>Gimme5, article 2 Dec 2024</td><td>finanza.com</td><td>list of obstacles to saving</td></tr>
-  <tr><td>89% say attentive to spending sustainability; 42.1% prefer apps to learn</td><td>Banca d'Italia, report 9 Jan 2024</td><td>PDF report (bancaditalia.it)</td><td>Tavola 3 (p. 15); Tavola 9 (p. 19)</td></tr>
-  <tr><td>91% of Italians say they track expenses; 17% vs 27% could cover 6 months</td><td>Eurobarometer 525, 2023</td><td>PDF report · europa.eu</td><td>Italy chart p. 20; Q8 by age p. 33</td></tr>
-  <tr><td>44% of under-35 workers below €1,500 net (56% among women)</td><td>GenerationShip 2025, article 25 Nov 2025</td><td>italiaoggi.it</td><td>first paragraph</td></tr>
-  <tr><td>84% depend on family support</td><td>CNG / Istituto Piepoli, Sept 2025</td><td>ilgiornale.it</td><td>paragraph on economic autonomy</td></tr>
-  <tr><td>15% use apps; 28% would like to try; 21% if benefits tangible</td><td>Revolut / Dynata, July 2022, 1,000 adults</td><td>corrierecomunicazioni.it</td><td>lead and section on finance apps</td></tr>
-  <tr><td>Apps a valid aid: 23% all Italians, 28% Millennials, 34% Gen Z</td><td>Revolut / Dynata, Oct 2022</td><td>smartweek.it</td><td>paragraph on planning tools</td></tr>
-  <tr><td>51% value automatic categorization; 36% use 2+ apps/services</td><td>SumUp Observatory, June 2026</td><td>teleborsa.it</td><td>paragraph on digital tools</td></tr>
-  <tr><td>Cashless payments increase spending (meta-analysis, 71 studies)</td><td>Schomburgk, Belli &amp; Hoffmann, J. of Retailing 100(3), 2024</td><td>econpapers.repec.org</td><td>abstract; full text open access</td></tr>
-</table>
-<p class="small">Links and pages change over time. Check official sources before any presentation or submission.</p>
-</section>
 
 </body>
 </html>
