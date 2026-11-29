@@ -81,19 +81,19 @@
   <div class="who">
     <b>Prototype built by the DreamTeam</b><br>
     Riccardo Lentini, Filippo Zanasi, Riccardo Loreggia<br>
-    <span>Spark Challenge 2026 · version of 25 November 2026</span>
+    <span>Spark Challenge 2026 · version of 29 November 2026</span>
   </div>
 </section>
 
 <section class="break">
 <h1>In short</h1>
 <ul>
-  <li><b>What it does.</b> It puts every payment on the account into a category and subcategory, with nothing for the customer to do, and on that basis computes budgets, fixed costs, safe-to-spend money and financial education tips at the right moment.</li>
+  <li><b>What it does.</b> It puts every payment on the account into a category and subcategory, with nothing for the customer to do, and on that basis draws three simple charts: where the money went, when it was spent, what changed since last month. It sets no budgets or limits: the customer stays in charge of their own planning.</li>
   <li><b>How.</b> A cascade of levels, from the cheapest to the most expensive: each payment stops at the first level that can answer. The free levels (rules, dictionaries, MCC code, a small machine learning model) solve almost everything.</li>
   <li><b>Optional LLM.</b> A language model only handles the shops no level understood, once per shop and not per transaction. It can run on an internal Sparkasse server with open models (Mistral Small 4 or Qwen3.8 every night, DeepSeek V4.1 Flash for the hard cases): no data has to leave the bank.</li>
   <li><b>Costs.</b> The language model cost is negligible: even in the worst case, one million shops cost less than $200 with an open model in the cloud. The real cost is the integration and control work, estimated at about 10-12 person-months.</li>
   <li><b>Results.</b> On a team member's real bank statement (shop name only) the system categorizes 85% of payments on its own, with no errors. With the data a bank already has (MCC code and city) the estimate rises to 98-99%. <b>Note:</b> the MCCs in the test were made up by us; in a bank they must be measured again.</li>
-  <li><b>The prototype.</b> A local web application: you upload the statement, choose whether to use maps and an LLM, and see categories, charts and shops to fix. Corrections are made from a menu and apply from the next run (section 2). The budget charts come from the categories (section 3).</li>
+  <li><b>The prototype.</b> A local web application: you upload the statement, choose whether to use maps and an LLM, and see categories, charts and shops to fix. Corrections are made from a menu and apply from the next run (section 2). The three charts come from the categories (section 3).</li>
   <li><b>It learns.</b> Each correction applies at once to the customer who makes it; when several customers correct the same shop in the same way, the correction applies to everyone; every month the model is retrained on the corrections.</li>
 </ul>
 <div class="note"><b>What is real and what is estimated.</b> The code, the cascade and the measurements on the real statement are real. The MCCs in the bank-format test, the customers of the simulation and the staff costs are assumptions, marked as such in the text. Model prices are the public ones of November 2026.</div>
@@ -107,12 +107,12 @@
   <tr><th style="width:5%">#</th><th style="width:22%">Level</th><th>How it decides</th><th style="width:14%">Cost</th></tr>
   <tr><td>1</td><td>Customer correction</td><td>the customer has already moved that shop to another category</td><td>zero</td></tr>
   <tr><td>2</td><td>Chain dictionary</td><td>curated list of brands: Despar, MPreis, Netflix, Glovo, Trenitalia...</td><td>zero</td></tr>
-  <tr><td>3</td><td>Keywords</td><td>TABACCHERIA, PIZZERIA, FARMACIA, BÄCKEREI, GYM... in Italian, German and Spanish</td><td>zero</td></tr>
+  <tr><td>3</td><td>Keywords</td><td>TABACCHERIA, PIZZERIA, FARMACIA, BÄCKEREI, GYM... in Italian, German, English and Spanish</td><td>zero</td></tr>
   <tr><td>4</td><td>Similar name</td><td>"ROSSI MARIO" inherits the category of "ROSSI MARIO TABACCHI" if they share a distinctive word</td><td>zero</td></tr>
   <tr><td>5</td><td>Shop memory</td><td>shops already resolved once, for any customer</td><td>zero</td></tr>
   <tr><td>6</td><td>Transfer and direct debit rules</td><td>payment reference (AFFITTO = rent...), direct-debit creditor, investments</td><td>zero</td></tr>
   <tr><td>7</td><td>MCC code</td><td>code → category table, only when the code fits the shop: a score checks amount, hours, name and OpenStreetMap; codes that do not fit (e.g. 5813, bars, at a tennis club) go to OpenStreetMap or level 9</td><td>zero</td></tr>
-  <tr><td>8</td><td>ML model</td><td>logistic regression on pieces of the name + MCC; answers only when confident</td><td>milliseconds of CPU</td></tr>
+  <tr><td>8</td><td>ML model</td><td>logistic regression on 2-4 letter pieces of the name (TF-IDF) + MCC; answers only with confidence of at least 0.70</td><td>milliseconds of CPU</td></tr>
   <tr><td>9</td><td>LLM, at night, optional</td><td>only the shops left, in batches of 50, once per shop; it may answer "don't know"</td><td>fractions of a cent per shop</td></tr>
   <tr><td></td><td>To review</td><td>what nobody could tell: the customer is asked</td><td></td></tr>
 </table>
@@ -125,7 +125,7 @@
 </ul>
 
 <h2>After categorization</h2>
-<p>On categorized spending SparkLens computes, with simple rules and no artificial intelligence: fixed costs and recurring income (found automatically), the <b>safe-to-spend</b> amount until the next income, average spending by category as a starting budget, end-of-month savings, rules such as "€2 into the piggy bank for every food delivery", and <b>educational moments</b> (only with consent): first salary and pension fund, possibly tax-deductible expenses, a subscription whose price goes up.</p>
+<p>The categorized payments feed the three charts of section 3, computed with sums and comparisons only, no artificial intelligence. Next to them the app can show short Spark contents and events linked to the category the customer is looking at (for example Going out to an event on student budgets), chosen in the app from a table kept by the Spark team: no data leave the bank for this.</p>
 </section>
 
 <section class="break">
@@ -136,61 +136,48 @@
 <table>
   <tr><th style="width:14%">Step</th><th style="width:34%">What the user does</th><th>What happens behind the scenes</th></tr>
   <tr><td>1. Upload</td><td>drags the statement CSV (Revolut export, or any CSV with type, date, description and amount); optional: the labels file</td><td>the file goes into the <i>input/</i> folder, only on the computer; the previous CSV is archived, never deleted. If the CSV has MCC, city, country or balance columns, they are used automatically</td></tr>
-  <tr><td>2. Chooses the options</td><td>turns OpenStreetMap (with the cities to search) and the language model (Gemini, Claude or open model, with its key) on or off</td><td>an indicator at the top always says what leaves the computer: "Everything stays on this computer" or "Only shop data is sent to …"</td></tr>
+  <tr><td>2. Chooses the options</td><td>turns OpenStreetMap (with the cities to search) and the language model (open model, or Gemini and Claude for comparison, with its key) on or off</td><td>an indicator at the top always says what leaves the computer: "Everything stays on this computer" or "Only shop data is sent to …"</td></tr>
   <tr><td>3. Analyses</td><td>presses "Analyse statement"</td><td><i>run_real.py</i> starts: it cleans the names, learns the MCC and city of each shop, checks whether each shop's MCC fits its payments, applies the corrections, then runs the cascade (dictionary, keywords, similar name, MCC, OpenStreetMap, rules, LLM once per shop). A few seconds without an LLM</td></tr>
   <tr><td>4. Reads the results</td><td>sees the main figures, where the money goes, who decided each payment, the month-by-month trend and the shops still to review</td><td>everything is read from the Excel file produced by the analysis, which can be downloaded: one row per transaction, with category, subcategory and level</td></tr>
-  <tr><td>5. Fixes</td><td>in the "Fix categories" section picks from a menu the right category for a shop, then presses "Apply now"</td><td>shops to review and shops with an unsure MCC are listed first. The choice is saved in <i>input/correzioni.json</i> and becomes the first level of the cascade: it applies to all payments of that shop and to its shortened names</td></tr>
+  <tr><td>5. Fixes</td><td>in the "Fix categories" section picks from a menu the right category for a shop, then presses "Apply now"</td><td>shops to review and shops with an unsure MCC are listed first. The choice is saved in <i>input/corrections.json</i> and becomes the first level of the cascade: it applies to all payments of that shop and to its shortened names</td></tr>
 </table>
 <p><b>Labels and corrections are two different things.</b> Labels (an Excel file filled in by hand) are only used to <b>measure</b> accuracy: they compare the system's categories with the right ones without changing them. Corrections <b>change</b> the result. Corrections cannot be used to measure accuracy, because a corrected shop would always come out right.</p>
 
 <h2>"Simulation" tab: a fake bank</h2>
-<p>It runs <i>run.py</i>: it generates 1,000 or more customers, with fake shops and transactions over 4 months, and runs the full cascade as it would work in a bank, including the levels that make no sense on a single statement: shared shop memory, corrections shared by several customers and a machine learning model retrained every month. It shows the cascade chart month by month and the example of "Giulia", a fake customer with budget, fixed costs, safe-to-spend money and educational moments.</p>
+<p>It runs <i>run.py</i>: it generates 1,000 or more customers, with fake shops and transactions over 4 months, and runs the full cascade as it would work in a bank, including the levels that make no sense on a single statement: shared shop memory, corrections shared by several customers and a machine learning model retrained every month. It shows the cascade chart month by month and the example of "Giulia", a fake customer. The simulation also computes extras that are not part of the proposal (budget by category, fixed costs, safe-to-spend money): they show what the same data could support later.</p>
 
 <h2>What the prototype does not do yet</h2>
 <ul>
   <li>It is not the customer app: an interface designed for the phone and for people who do not know the algorithm is missing.</li>
-  <li>The budget by category and the safe-to-spend amount are computed in the simulation and in the text report, but not yet drawn in the dashboard (section 3).</li>
+  <li>Of the three charts of section 3, only spending by category is drawn in the dashboard; the other two are computed from the same Excel output but not drawn yet.</li>
   <li>Shared corrections and the ML model only work in the simulation: they need many customers.</li>
 </ul>
 </section>
 
 <section class="break">
-<h1>3. From categories to charts: where you stand on your budget</h1>
-<p>Categorization is the means; what the customer sees are the charts. Once every payment has its category, all the charts below are computed with sums and comparisons, without artificial intelligence and in a few milliseconds. The most useful one is the progress of this month's budget.</p>
+<h1>3. From categories to the three charts</h1>
+<p>Categorization is the means; what the customer sees are three charts. They are computed from the categorized payments with sums and comparisons only, without artificial intelligence and in a few milliseconds per customer, and refreshed every time a payment is categorized.</p>
+<p><b>Which payments count.</b> Spending is every outgoing card payment, direct debit and transfer to someone else. Income is kept apart. Transfers between the customer's own accounts and money moved to savings or investments are not spending. Refunds are subtracted from the category of the original purchase. Payments still "to review" get their own bar, so the total always matches the statement.</p>
 
 <div class="chart">
-  <div class="chart-area">
-    <div class="chart-scale"><span style="right:calc(100% - 60% / 1.25 + 4pt);color:var(--red)">today: day 18 of 30</span><span style="left:calc(100% / 1.25 + 4pt)">budget</span></div>
-    <div style="position:absolute;left:33%;width:40%;top:12pt;bottom:0">
-      <div class="today" style="left:calc(60% / 1.25)"></div>
-      <div class="budget" style="left:calc(100% / 1.25)"></div>
-    </div>
-    <div class="chart-row"><div class="lab">Groceries</div><div class="bar"><i class="c-fast" style="width:calc(69.4% / 1.25)"></i></div><div class="val">€125 / €180</div><div class="end over">month end ~€208</div></div>
-    <div class="chart-row"><div class="lab">Restaurants and bars</div><div class="bar"><i class="c-fast" style="width:calc(78.9% / 1.25)"></i></div><div class="val">€71 / €90</div><div class="end over">month end ~€119</div></div>
-    <div class="chart-row"><div class="lab">Leisure and going out</div><div class="bar"><i class="c-over" style="width:calc(115% / 1.25)"></i></div><div class="val">€92 / €80</div><div class="end over">month end ~€154</div></div>
-    <div class="chart-row"><div class="lab">Transport</div><div class="bar"><i class="c-fast" style="width:calc(87.5% / 1.25)"></i></div><div class="val">€35 / €40</div><div class="end over">month end ~€58</div></div>
-    <div class="chart-row"><div class="lab">Shopping</div><div class="bar"><i class="c-ok" style="width:calc(31.7% / 1.25)"></i></div><div class="val">€19 / €60</div><div class="end">month end ~€31</div></div>
-    <div class="chart-row"><div class="lab">Other</div><div class="bar"><i class="c-ok" style="width:calc(30% / 1.25)"></i></div><div class="val">€12 / €40</div><div class="end">month end ~€20</div></div>
-  </div>
-  <div class="legend"><span><b class="c-ok"></b>in line with the month</span><span><b class="c-fast"></b>faster than the month</span><span><b class="c-over"></b>over budget</span></div>
-  <p class="small" style="margin-top:2pt">Example with the simulation's fake data ("Giulia", 18 November). The bar shows how much of each category's budget has been spent; the dashed line marks where we are in the month (60%). If a bar goes past it, the category is running faster than the month; on the right, the end-of-month projection at the current pace. Here "Leisure and going out" is already over budget and, at the current pace, groceries, restaurants and transport will go over too: the right moment for an alert.</p>
+  <div class="chart-row"><div class="lab">Groceries</div><div class="bar"><i class="c-ok" style="width:100%"></i></div><div class="val">€125</div><div class="end"></div></div>
+  <div class="chart-row"><div class="lab">Leisure and going out</div><div class="bar"><i class="c-ok" style="width:73.6%"></i></div><div class="val">€92</div><div class="end"></div></div>
+  <div class="chart-row"><div class="lab">Restaurants and bars</div><div class="bar"><i class="c-ok" style="width:56.8%"></i></div><div class="val">€71</div><div class="end"></div></div>
+  <div class="chart-row"><div class="lab">Transport</div><div class="bar"><i class="c-ok" style="width:28%"></i></div><div class="val">€35</div><div class="end"></div></div>
+  <div class="chart-row"><div class="lab">Shopping</div><div class="bar"><i class="c-ok" style="width:15.2%"></i></div><div class="val">€19</div><div class="end"></div></div>
+  <div class="chart-row"><div class="lab">Other</div><div class="bar"><i class="c-ok" style="width:9.6%"></i></div><div class="val">€12</div><div class="end"></div></div>
+  <p class="small" style="margin-top:6pt">Chart 1 with the simulation's fake data ("Giulia", 1-18 November, total €354): largest category first, one colour for all, the value next to every bar.</p>
 </div>
 
-<h2>The charts that can be built</h2>
 <table>
-  <tr><th style="width:23%">Chart</th><th>What it tells the customer</th><th style="width:22%">Status in the prototype</th></tr>
-  <tr><td>Budget progress by category</td><td>how much of each category's budget you have spent, compared with how far into the month you are, and where you will end up at the current pace</td><td>computed (simulation and report); to be drawn in the dashboard</td></tr>
-  <tr><td>Suggested starting budget</td><td>your average spending over the last full months, category by category, to trim where you want to save</td><td>computed in the report on the real statement</td></tr>
-  <tr><td>Where the money goes</td><td>spending by category, with subcategories and the main shops</td><td>in the dashboard</td></tr>
-  <tr><td>Month by month</td><td>spending and income for each month, to see seasonality and heavy months</td><td>in the dashboard</td></tr>
-  <tr><td>Safe to spend</td><td>balance minus the fixed costs still due before the next income, also as a daily amount</td><td>computed (simulation and report)</td></tr>
-  <tr><td>Fixed costs calendar</td><td>subscriptions, rent and bills found automatically, with the next date and price increases</td><td>computed (simulation and report)</td></tr>
-  <tr><td>This month against the average</td><td>for each category, the current month compared with past months</td><td>computed in the report</td></tr>
-  <tr><td>Savings</td><td>leftover budget at month end and rules such as "€2 for every food delivery"</td><td>computed (simulation and report)</td></tr>
+  <tr><th style="width:20%">Chart</th><th>How it is computed</th><th style="width:22%">Interaction</th><th style="width:21%">In the prototype</th></tr>
+  <tr><td>1. Where did my money go?</td><td>for each category, the sum of the month's payments, largest first, total on top</td><td>tap a bar: subcategories, shops, single payments</td><td>drawn in the dashboard</td></tr>
+  <tr><td>2. When do I spend?</td><td>for each day of the month, the total spent that day; rent left out, so one large payment does not flatten the others</td><td>tap a day: its payments</td><td>data ready in the Excel output; to draw</td></tr>
+  <tr><td>3. What changed since last month?</td><td>for each category, this month's first <i>d</i> days against last month's first <i>d</i> days, bars left and right of zero, growing ones first; whole months after the month closes</td><td>tap a bar: the payments behind the change</td><td>monthly totals drawn; same-day comparison to add</td></tr>
 </table>
-<p>Alerts come from the same numbers: "you have already spent 80% of your restaurant budget and it is the 12th", "Netflix costs €1 more a month". They stay inside the app, in the tone of advice rather than reproach, and the customer chooses which ones to receive.</p>
-
-<p><b>The charts are the easy part.</b> These, and the three of the implementation section, are a few sums over the categorized payments: quick to build and adapt with the real dashboard in the Sparkasse ON app. The hard part is the algorithm: with wrong categories, every chart is wrong.</p>
+<p>Bars rather than pie charts, one colour for all categories, colour only where it carries meaning (in chart 3, growing against shrinking). A growing category splits its change into more visits and higher amounts per visit: <i>n·m − n′·m′ = (n − n′)·m′ + n·(m − m′)</i>. Each payment shows the clean shop name and, in plain words, who decided its category, with one tap to change it.</p>
+<p><b>No budgets imposed.</b> SparkLens shows the picture and sets no limits or alerts: the customer stays in charge of their own planning.</p>
+<p><b>The charts are the easy part.</b> They are a few sums over the categorized payments and the dashboard code is easy to change, so they will be built and adapted with the real dashboard in the Sparkasse ON app. Most of the 3-4 person-months for the app interface (section 7) go into the phone interface and the detail views, not into the calculation. The hard part is the algorithm: with wrong categories, every chart is wrong.</p>
 </section>
 
 <section class="break">
@@ -204,7 +191,7 @@
   <tr><td>+ similar name</td><td>85%</td><td>100%</td><td>85%</td><td>8</td></tr>
   <tr><td>+ OpenStreetMap</td><td>86%</td><td>100%</td><td>86%</td><td>7</td></tr>
 </table>
-<p class="small">No automatically categorized payment turned out wrong. The missing 14% is "to review": shops with only the owner's name or a code. An honest limit: the keywords were written while looking at this statement, so the 100% is optimistic; it must be confirmed on other people's statements.</p>
+<p class="small">No automatic payment turned out wrong, with labels revised after the first run (3 shops relabelled to the system's choice; with the first labels: 81-82%, 3 shops wrong). The missing 14% is "to review": shops with only the owner's name or a code. An honest limit: the keywords were written while looking at this statement, so the 100% is optimistic; it must be confirmed on other people's statements.</p>
 
 <h2>Test 2: the same shops, with the fields a bank receives</h2>
 <p>We rebuilt 423 payments at 40 labelled shops in the format of a bank card feed: shop name (22 characters), city, country, MCC, amount, terminal. <b>We assigned the MCC and city ourselves</b>, choosing the plausible code for each business. Then we removed the columns one at a time.</p>
@@ -226,6 +213,7 @@
   <tr><th style="width:32%"></th><th>Month 1</th><th>Month 2</th><th>Month 3</th><th>Month 4</th></tr>
   <tr><td>Shops sent to the LLM</td><td>114</td><td>19</td><td>10</td><td>3</td></tr>
   <tr><td>LLM requests</td><td>22</td><td>13</td><td>9</td><td>3</td></tr>
+  <tr><td>Accuracy</td><td>98.6%</td><td>99.7%</td><td>99.8%</td><td>99.8%</td></tr>
   <tr><td>Share solved by the ML model</td><td>10.9%</td><td>10.5%</td><td>9.6%</td><td>9.4%</td></tr>
 </table>
 <p class="small">Measured speed: about 360,000 transactions per second on an ordinary processor, without a graphics card.</p>
@@ -268,7 +256,7 @@
   <tr><td>No LLM</td><td>no data leaves</td><td>yes: slightly more "to review", asked to the customer</td></tr>
   <tr><td>Open model on Sparkasse servers (vLLM, Ollama, llama.cpp)</td><td>inside the bank</td><td><b>yes, recommended</b></td></tr>
   <tr><td>Open model in a European cloud (rented GPU)</td><td>EU provider under contract</td><td>yes, with a data processing agreement</td></tr>
-  <tr><td>Commercial APIs (Gemini, Claude, Groq)</td><td>external provider, often outside the EU</td><td>only for the prototype, or with a contract and DPO review</td></tr>
+  <tr><td>Commercial APIs (Gemini, Claude, Groq)</td><td>external provider, often outside the EU</td><td>only to compare in the prototype; not evaluated in our tests and not part of the proposal</td></tr>
 </table>
 
 <h2>Which model on Sparkasse servers</h2>
@@ -315,7 +303,7 @@
   <tr><th>Activity</th><th style="width:18%">Person-months</th></tr>
   <tr><td>Connection to the bank's transaction feed (MCC, city, history)</td><td>2-3</td></tr>
   <tr><td>Categorization service, shop memory, nightly batch, monitoring</td><td>2</td></tr>
-  <tr><td>App interface: categories, corrections, budget, educational moments</td><td>3-4</td></tr>
+  <tr><td>App interface: categories, one-tap correction, the three charts and their detail views, Spark contents</td><td>3-4</td></tr>
   <tr><td>Privacy and compliance: impact assessment (DPIA), notices, DPO review</td><td>1</td></tr>
   <tr><td>Pilot: labelling 1,000-2,000 shops, measurement, corrections</td><td>1-2</td></tr>
   <tr><td><b>Total</b></td><td><b>about 10-12</b></td></tr>
@@ -351,14 +339,14 @@
   <tr><td>Customer transactions sent to an external provider</td><td>The LLM only receives the shop's name, MCC and city, once per shop: never the customer's name, IBAN, single transaction amounts or dates. In the bank the model runs on internal servers: nothing leaves.</td></tr>
   <tr><td>The "shop name" is sometimes a person's name (sole trader, payment to a private person)</td><td>It is third-party personal data: with the internal model it stays in the bank. With an external model, names that look like people's names can be filtered out.</td></tr>
   <tr><td>Spending habits (typical amount, times of day)</td><td>Sent only if explicitly turned on ("profile" option), also when they are the reason an MCC is doubtful; in a bank computed as an average over all the shop's customers, not for the individual.</td></tr>
-  <tr><td>Health data (GDPR art. 9)</td><td>Pharmacies (MCC 5912) get no detailed subcategory and generate no moments.</td></tr>
-  <tr><td>Profiling and unrequested advice</td><td>Educational moments only start with explicit consent (opt-in). Categorization produces no decisions with legal effects on the customer (no impact on credit or conditions).</td></tr>
+  <tr><td>Health data (GDPR art. 9)</td><td>Pharmacies (MCC 5912) get no detailed subcategory.</td></tr>
+  <tr><td>Profiling and unrequested advice</td><td>SparkLens is opt-in: only customers who want it switch it on, and it sets no budgets or limits. Categorization produces no decisions with legal effects on the customer (no impact on credit or conditions).</td></tr>
   <tr><td>Customer corrections shared with others</td><td>They become global only with at least 3 matching customers and concern the shop, not who corrected it.</td></tr>
   <tr><td>External maps (OpenStreetMap)</td><td>In the prototype only the city name leaves, to download the public list of places once; matching happens on the computer. In a bank: a copy of the OSM data on the internal server, no external calls.</td></tr>
   <tr><td>Free API plans</td><td>On Gemini's free plan, Google may use the data sent. In the prototype the API only receives shop data; in a bank only an internal model or contracts that exclude use of the data by the provider.</td></tr>
   <tr><td>Prototype and API keys</td><td>The dashboard only listens on 127.0.0.1 (not reachable from other computers). Statements, results and keys are excluded from the Git repository. Only aggregate figures go into documents.</td></tr>
 </table>
-<p class="small">To be validated with the bank's DPO: legal basis (service requested by the customer for categorization, consent for educational moments), impact assessment (DPIA), notices and retention times of corrections.</p>
+<p class="small">To be validated with the bank's DPO: legal basis (service requested by the customer), impact assessment (DPIA), notices and retention times of corrections.</p>
 </section>
 
 <section class="break">
@@ -389,8 +377,7 @@
   <li><b>Made-up MCCs.</b> The 98-99% with MCC is an estimate (section 5), and the MCC check has only been tested on constructed examples: its weights and ranges must be calibrated on real codes.</li>
   <li><b>Keywords written while looking at the test data</b>: they must be verified on new data.</li>
   <li><b>Monthly recurring costs only</b>: yearly or weekly subscriptions are not recognised yet.</li>
-  <li><b>Legal and tax texts of the educational moments</b> (pension fund, deductions) to be checked by an expert before use with real customers.</li>
-  <li><b>Recognised cities</b>: the list of cities in shop names covers Alto Adige and Milano; in a bank the city already arrives separately from the card network, so this limit only concerns the prototype.</li>
+    <li><b>Recognised cities</b>: the list of cities in shop names covers Alto Adige and Milano; in a bank the city already arrives separately from the card network, so this limit only concerns the prototype.</li>
 </ul>
 
 <h2>Sources for prices and requirements</h2>
