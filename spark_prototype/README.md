@@ -110,7 +110,7 @@ levels take their place:
 | 3c | MCC | only if the CSV has an `mcc` column: 5812 → Restaurant, 5993 → Tobacconist | zero |
 | 4 | OpenStreetMap | the name appears on the map as `amenity=bar` → Restaurants and bars | zero, optional |
 | 5 | Transfer rules | rent, investments, transfers to people | zero |
-| 6 | LLM | Gemini, Claude or an open model, only for the shops left | cents, optional |
+| 6 | LLM | an open-source model (on the bank's server), only for the shops left | zero per request, optional |
 | | To review | what nobody could tell | |
 
 Keywords apply in order: "BAR TABACCHI" is a tobacconist, "GELATERIA BAR" an ice cream shop,
@@ -132,16 +132,46 @@ without an LLM:
 | + similar name | 85% | 100% | 85% | 8 |
 | + OpenStreetMap | 86% | 100% | 86% | 7 |
 
-With the MCC code (simulated on the remaining shops, with the code they would most likely have)
-it reaches **98% right out of all and 3 corrections**, and 99% with MCC and LLM: see below.
+With an MCC code it would reach about 98% right out of all and 3 corrections (99% with MCC and
+LLM), but this is **not a measurement**: the statement has no MCC, so we gave the remaining shops
+the code we thought they would most likely have, knowing what they were. See the MCC section.
 
-All these levels are free, and none made a mistake: every automatically categorized payment
-matches the label. What is missing to 100% is "to review": shops whose names say nothing.
+**The labels were revised after the first run.** Three shops changed label, and all three
+changed to the category the system had chosen: a betting shop (Leisure → Tobacco and gambling),
+a tobacconist abroad (Other → Tobacco and gambling) and a payment wallet (Shopping → Other). The table above uses the
+revised labels. With the labels as first filled in, the same code gives:
 
-A limit to state clearly: the keywords were written after seeing this statement. They are
-generic words (TABACCHERIA, PIZZERIA, FARMACIA...), but the 100% is certainly optimistic, and
-"similar name" rests on few shops. The real test is running the script on someone else's
-export: if the keywords stay around 90% there, the result holds.
+| Labels | Right out of all | Errors | Corrections in 14 months |
+|---|---|---|---|
+| Revised (table above) | 86-87% | none | 5-8 |
+| As first filled in | 81-82% | 3 shops, 21 payments (betting shop, tobacconist abroad, wallet) | 8-9 |
+
+(Ranges: without and with OpenStreetMap. The second row was measured on 29/11/2026 with
+`--llm none`, which still uses the 5 cached LLM answers.) The honest reading is "about 82-87%
+right, depending on how gambling and wallets are counted".
+What is missing to 100% is mostly "to review": shops whose names say nothing.
+
+Other limits to state clearly: the keywords and the chain dictionary were written after seeing
+this statement. They are generic words (TABACCHERIA, PIZZERIA, FARMACIA...), but the result is
+certainly optimistic, and "similar name" rests on two shops. See
+"A second statement" below for what happens on data the rules were not written for.
+
+### A second statement (data the rules were not written for)
+
+We also ran the script on a second statement: about 10 months of a UK bank account, converted to
+the Revolut format. It has no labels, so accuracy is not measured, only
+coverage:
+
+- several hundred card payments at about 170 shops: about **48% categorized automatically**, 52% to review
+  (against 86% on the first statement). The chain dictionary and the keywords are built for
+  Italy: UK names (local cafés, grocers, dessert shops) are not in them.
+- `AMZNMktplace` (60 payments, Amazon) is missed because the dictionary expects `AMZN` as a
+  separate word, and `Audible UK` / `HPI Instant Ink` (subscriptions) are not in the dictionary.
+
+It also showed three problems, listed under "Known issues". The lesson for the bank: the free
+levels work where the dictionary and keywords fit the customers' country, and a real pilot is
+needed to measure them; the MCC, which a bank always has, is what makes them independent of the
+country.
 
 ---
 
@@ -207,8 +237,12 @@ Without the column nothing changes: the level is skipped.
 Test with plausible MCCs given to the remaining shops to review: right out of all goes from 85%
 to 98%, corrections from 8 to 3; with MCC and LLM (gpt-oss-120b on Groq) to **99%**, with every
 payment categorized. The only remaining error comes from a code made up for the test: a sports
-association given 5813 (bar) instead of the more likely 7997 (sports clubs). It is an estimate:
-it must be measured again with real MCCs.
+association given 5813 (bar) instead of the more likely 7997 (sports clubs).
+
+**This is an estimate, not a result.** The codes were chosen by us, knowing what each shop was,
+so the test is close to circular: it shows that the MCC level and the unsure-MCC check work
+mechanically, not how often real MCCs are right. It must be measured again with real MCCs, for
+example on an anonymised sample from the bank.
 
 ### When the MCC does not fit (unsure MCC)
 
@@ -279,15 +313,28 @@ Turn on "Look up unknown shops on OpenStreetMap" in the dashboard, or from the t
 - The free servers are sometimes busy: a city that times out (it happens with Milano) is skipped
   with a warning. Try again later.
 
-## Unknown shops: LLM (Gemini, Claude or open model, optional)
+## Unknown shops: an open-source LLM (optional)
 
-1. Create a key: Gemini at https://aistudio.google.com/apikey, Anthropic, or Groq for an open
-   model.
-2. In the dashboard choose the provider, paste the key and press "Save key".
-   Alternatively copy `.env.example` as `.env` and fill it in.
-3. Turn on "Use an LLM for shops it doesn't recognise" and press Analyse.
-   From the terminal: `python run_real.py --llm gemini` (or `claude`, `open`, or `auto` = the one
-   in `.env`).
+**The model proposed for the bank is an open-source one**, installed on a Sparkasse server:
+the shop names never leave the bank, there is no cost per request, and models such as
+gpt-oss-120b are released under the Apache 2.0 licence, free for commercial use. Gemini and
+Claude are supported only to compare results (see the end of this section).
+
+The "Open model" provider speaks the OpenAI-compatible API, the same used by vLLM, Ollama and
+llama.cpp (what a bank would install) and by Groq or OpenRouter (to try it today without a
+server). In a bank, `OPEN_LLM_URL` points to the internal server and no key is needed.
+
+To try it now:
+
+- **on Groq, free:** create a key at https://console.groq.com/keys (it starts with `gsk_`),
+  then dashboard › "Open model" › paste the key › "Save key";
+- **on your own computer, offline:** install Ollama, download a model, and set
+  `OPEN_LLM_URL=http://localhost:11434/v1` and `OPEN_LLM_MODEL` to the model name in `.env`.
+
+Then turn on "Use an LLM for shops it doesn't recognise" and press Analyse (from the terminal:
+`python run_real.py --llm open`). Default model: `openai/gpt-oss-120b`. If the free Groq plan
+answers "too many requests" (429), the script waits for the time indicated by the server and
+retries.
 
 How it works:
 
@@ -295,27 +342,8 @@ How it works:
   request. No amounts, IBAN or customer names;
 - the answer is bound by a JSON schema: it can only be one of the subcategories or "NON SO"
   (don't know) when the name says nothing (no answer is better than a wrong one);
-- answers stay in `output/real/llm_answers_cache.json`: a shop is never paid for twice. Your
+- answers stay in `output/real/llm_answers_cache.json`: a shop is never asked twice. Your
   answers in `input/llm_answers.json` and your corrections always take precedence.
-
-| Provider | Default model | Variable to change it |
-|---|---|---|
-| Google Gemini | `gemini-3.5-flash-lite` (cheap, low reasoning) | `GEMINI_MODEL` |
-| Anthropic Claude | `claude-opus-5-5` | `SPARK_LLM_MODEL` |
-| Open model | `openai/gpt-oss-120b` on Groq | `OPEN_LLM_MODEL`, `OPEN_LLM_URL` |
-
-### Open model (Groq today, the bank's server tomorrow)
-
-The "Open model" provider speaks the OpenAI-compatible API: the same as Groq, OpenRouter, vLLM,
-Ollama, llama.cpp. To try it for free:
-
-1. create a key at https://console.groq.com/keys (it starts with `gsk_`);
-2. dashboard › "Open model" › paste the key › "Save key";
-3. turn on the LLM and press Analyse (from the terminal: `python run_real.py --llm open`).
-
-Default: `openai/gpt-oss-120b` on Groq. In a bank, just set `OPEN_LLM_URL` to the internal
-server address (no key). If the free plan answers "too many requests" (429), the script waits
-for the time indicated by the server and retries.
 
 Measured on the 41 labelled shops:
 
@@ -329,9 +357,19 @@ In the cascade the model only sees the 45 shops left: it answers for 9 (all plau
 right among the labelled ones) and says "don't know" to the others. Right out of all: from 84%
 to 85%. It makes no mistakes, but adds little: the remaining shops have names no model can
 understand without more information (MCC, city, typical amounts, times of day, web search).
+In a bank the model would also receive the MCC and the city, which is where it helps most.
 
-Warning: on Gemini's free plan, Google may use the data sent to improve its products. Not with
-billing enabled.
+### Other providers (comparison only)
+
+| Provider | Model used by default in the code | Variable to change it |
+|---|---|---|
+| Open model (proposed) | `openai/gpt-oss-120b` | `OPEN_LLM_MODEL`, `OPEN_LLM_URL` |
+| Google Gemini | `gemini-3.5-flash-lite` | `GEMINI_MODEL` |
+| Anthropic Claude | `claude-opus-5-5` (for this task a small model is enough) | `SPARK_LLM_MODEL` |
+
+They send the shop names to an external service, so they are not part of the proposal for the
+bank. Warning: on Gemini's free plan, Google may use the data sent to improve its products. Not
+with billing enabled.
 
 A hand-written `llm_answers.json` looks like this:
 
@@ -374,13 +412,13 @@ A hand-written `llm_answers.json` looks like this:
 # Simulation
 python run.py                      # 1,000 fake users, 4 months, about 5 seconds
 python run.py --users 3000         # bigger
-python run.py --llm gemini         # real LLM: many requests, use only if needed
+python run.py --llm open           # real LLM: many requests, use only if needed
 
 # Real analysis
 python run_real.py                 # uses the CSV in input/ and, if present, input/labels_filled.xlsx
 python run_real.py other.csv       # a CSV somewhere else
 python run_real.py --osm           # + OpenStreetMap
-python run_real.py --llm gemini    # + LLM (gemini | claude | open | auto)
+python run_real.py --llm open      # + open-source LLM (also: gemini | claude | auto)
 python run_real.py --profile       # also sends the LLM typical amount and time of day
 python run_real.py --labels file.xlsx
 ```
@@ -396,7 +434,7 @@ with category, subcategory and level), `labels.xlsx` (to fill in).
 
 | Variable | What it is for | Default |
 |---|---|---|
-| `LLM_PROVIDER` | `gemini`, `claude` or `aperto` (open model) | the one with a key |
+| `LLM_PROVIDER` | `aperto` (open model, proposed), `gemini` or `claude` | the one with a key |
 | `OPEN_LLM_URL` | OpenAI-compatible server of the open model | `https://api.groq.com/openai/v1` |
 | `OPEN_LLM_MODEL` | open model | `openai/gpt-oss-120b` |
 | `OPEN_LLM_API_KEY` | service key (Groq...), not needed for an internal server | |
@@ -426,10 +464,29 @@ spark/synthetic.py     generator of fake shops and transactions
 spark/demo_user.py     Giulia, with the same numbers as the dashboard
 spark/chart.py         the cascade chart
 
+spark/paths.py         where input and output files live
+
 real/revolut.py        Revolut CSV reader (Italian or English, comma or semicolon)
-real/brands.py         categories and subcategories, chain dictionary, keywords
+real/brands.py         categories and subcategories, chain dictionary, keywords, MCC table
+real/mcc_check.py      confidence score of a shop's MCC (unsure MCC)
 real/osm.py            OpenStreetMap download and matching
+
+tests/                 unit tests: python -m unittest discover -s tests (42 tests)
 ```
+
+## Known issues
+
+Found running the second statement (a UK bank export converted to the Revolut format):
+
+| Problem | Effect | Fix |
+|---|---|---|
+| Every `Charge` row is read as a bank fee | direct debits converted as `Charge` (mortgage, council tax, water, energy, phone, internet) end up in Subscriptions › Account fees: instead of Home and bills | treat `Charge` as a fee only when the description says so (FEE, COMMISSION, plan names); otherwise as a direct debit, through the bill rules |
+| Savings and broker transfers not recognised | "SAVE THE CHANGE" (round-up transfers), "ESAVINGS ACCOUNT" and "TRADING212UK" counted as transfers to people; "Esavings Account" listed as a fixed cost | add these words to the savings and investments rules |
+| Brand glued to other words | `AMZNMktplace` (Amazon, 60 payments) left to review | match brand prefixes too, or add the common spellings to the dictionary |
+| Message for shops to review | "these shops only show the owner's name or a code" is printed also for Amazon or Audible | reword: "not in the dictionary or keywords" |
+
+In a real Revolut export `Charge` is only Revolut's own fees, so the first statement is not
+affected. The figures on the first statement above are unchanged by these issues.
 
 ## Common problems
 
