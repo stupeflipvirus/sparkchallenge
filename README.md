@@ -1,6 +1,6 @@
-# Spark Money · Spark Challenge
+# SparkLens · Spark Challenge
 
-Spark Money categorizza da sola le spese di un conto corrente e calcola i numeri della
+SparkLens categorizza da sola le spese di un conto corrente e calcola i numeri della
 dashboard: saldo disponibile, spese fisse, budget, risparmio.
 
 | Cartella / file | Cosa c'è |

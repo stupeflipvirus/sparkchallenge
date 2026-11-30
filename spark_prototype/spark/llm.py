@@ -252,7 +252,7 @@ class OpenModelLLM(_RealLLM):
     def _post(self, body):
         import urllib.error
         import urllib.request
-        headers = {"Content-Type": "application/json", "User-Agent": "SparkMoneyPrototype/1.0"}
+        headers = {"Content-Type": "application/json", "User-Agent": "SparkLensPrototype/1.0"}
         if self.key:
             headers["Authorization"] = f"Bearer {self.key}"
         req = urllib.request.Request(f"{self.url}/chat/completions", headers=headers,

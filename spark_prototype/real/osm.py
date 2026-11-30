@@ -29,7 +29,7 @@ OVERPASS = [                               # public servers, tried in order when
     "https://overpass.private.coffee/api/interpreter",
     "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
 ]
-USER_AGENT = "SparkMoneyPrototype/1.0 (university prototype; shop categorization)"
+USER_AGENT = "SparkLensPrototype/1.0 (university prototype; shop categorization)"
 MAX_AGE_DAYS = 30
 
 # OSM tag -> (main category, subcategory). Checked in this order: the first tag found wins.

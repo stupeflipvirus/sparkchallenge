@@ -49,7 +49,7 @@ def load_env(path=ENV_FILE):
 def set_value(name, value, path=ENV_FILE):
     """Write or replace NAME=value in .env (empty value removes it), keeping other lines."""
     lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else [
-        "# Impostazioni locali di Spark Money. NON va su git (è nel .gitignore).",
+        "# Impostazioni locali di SparkLens. NON va su git (è nel .gitignore).",
     ]
     lines = [l for l in lines if not l.strip().startswith(name + "=")]
     if value:
