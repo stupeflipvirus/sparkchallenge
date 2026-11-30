@@ -7,7 +7,6 @@ dashboard: saldo disponibile, spese fisse, budget, risparmio.
 |---|---|
 | [`spark_prototype/`](spark_prototype/) | il prototipo dell'algoritmo in Python, con dashboard locale. **Parti dal suo [README](spark_prototype/README.md).** |
 | [`docs/`](docs/) | i documenti del progetto: [The problem](docs/SparkLens_project_document_problem.pdf) (prima parte) e il [technical document](docs/SparkLens_technical_document.pdf) che spiega l'app, in PDF e HTML |
-| [`mockup-app/`](mockup-app/) | il mockup dell'interfaccia dell'app: si apre direttamente nel browser |
 
 Avvio rapido:
 

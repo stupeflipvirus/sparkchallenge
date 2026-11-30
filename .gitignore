@@ -10,3 +10,6 @@ prove/
 .env
 .env.*
 !.env.example
+
+# mockup interfaccia: solo in locale
+mockup-app/
