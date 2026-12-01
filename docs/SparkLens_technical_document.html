@@ -196,11 +196,11 @@
 <h2>Test 2: the most frequent shops, with the fields a bank receives</h2>
 <p>We rebuilt 423 payments at 40 labelled shops as a bank card feed: name (22 characters), city, country, MCC, amount, terminal. <b>We chose the MCC and city ourselves</b>, then removed the columns one at a time.</p>
 <table>
-  <tr><th style="width:22%">Available columns</th><th style="width:12%">Without LLM</th><th style="width:12%">With LLM</th><th>What the LLM does</th></tr>
-  <tr><td>name only</td><td>83.0%</td><td>85.1%</td><td>guesses: of 69 payments it answers, only 9 right</td></tr>
-  <tr><td>name + city</td><td>83.0%</td><td>86.3%</td><td>makes fewer mistakes: says "don't know" instead of inventing</td></tr>
-  <tr><td>name + MCC</td><td>98.1%</td><td>98.1%</td><td>answers "don't know" for the 3 shops left</td></tr>
-  <tr><td>name + MCC + city</td><td>98.1%</td><td>99.3%</td><td>9 of 9 payments right</td></tr>
+  <tr><th style="width:22%">Available columns</th><th style="width:12%">Without LLM</th><th style="width:12%">With LLM</th><th>What the LLM does with the payments left "to review" (a wrong answer becomes an error)</th></tr>
+  <tr><td>name only</td><td>83.0%</td><td>85.1%</td><td>answers 69 of the 72 left: 9 right, <b>60 wrong</b></td></tr>
+  <tr><td>name + city</td><td>83.0%</td><td>86.3%</td><td>fewer errors: says "don't know" when unsure</td></tr>
+  <tr><td>name + MCC</td><td>98.1%</td><td>98.1%</td><td>8 left (3 shops): "don't know" to all, no errors</td></tr>
+  <tr><td>name + MCC + city</td><td>98.1%</td><td>99.3%</td><td>answers 9 payments, all right</td></tr>
 </table>
 <p>Reading: the main lever is the MCC; the city alone helps little, but together with the MCC it lets the model solve ambiguous cases (a place with the "bar" code in a given city becomes a pub).</p>
 
