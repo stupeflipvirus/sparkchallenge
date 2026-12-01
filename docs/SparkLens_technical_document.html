@@ -194,10 +194,10 @@
 <p class="small">* Includes 16 payments solved by cached LLM answers. One error (a drugstore chain); about 96% right if the 20 shops with two accepted categories count only one. 41 frequent shops: 86-87% automatic; the other 123: 74-78%. 29-35 corrections in 13 months. Keywords were written looking at this statement.</p>
 
 <h2>Test 2: the most frequent shops, with the fields a bank receives</h2>
-<p>We rebuilt 423 payments at 40 labelled shops in the format of a bank card feed: shop name (22 characters), city, country, MCC, amount, terminal. <b>We assigned the MCC and city ourselves</b>, choosing the plausible code for each business. Then we removed the columns one at a time.</p>
+<p>We rebuilt 423 payments at 40 labelled shops as a bank card feed: name (22 characters), city, country, MCC, amount, terminal. <b>We chose the MCC and city ourselves</b>, then removed the columns one at a time.</p>
 <table>
   <tr><th style="width:22%">Available columns</th><th style="width:12%">Without LLM</th><th style="width:12%">With LLM</th><th>What the LLM does</th></tr>
-  <tr><td>name only</td><td>83.0%</td><td>85.1%</td><td>guesses: right on 9 of the 69 payments it decides</td></tr>
+  <tr><td>name only</td><td>83.0%</td><td>85.1%</td><td>guesses: of 69 payments it answers, only 9 right</td></tr>
   <tr><td>name + city</td><td>83.0%</td><td>86.3%</td><td>makes fewer mistakes: says "don't know" instead of inventing</td></tr>
   <tr><td>name + MCC</td><td>98.1%</td><td>98.1%</td><td>answers "don't know" for the 3 shops left</td></tr>
   <tr><td>name + MCC + city</td><td>98.1%</td><td>99.3%</td><td>9 of 9 payments right</td></tr>
@@ -205,7 +205,7 @@
 <p>Reading: the main lever is the MCC; the city alone helps little, but together with the MCC it lets the model solve ambiguous cases (a place with the "bar" code in a given city becomes a pub).</p>
 
 <h2>Test 3: the language model on its own</h2>
-<p>Given only the name, without the cascade: a small model on a laptop (qwen3 8B on a Mac M4) gets 58% of payments right, gpt-oss-120b 65%. On its own it is not enough; as the last level, with MCC and city, it works.</p>
+<p>Given only the name, without the cascade: qwen3 8B on a laptop (Mac M4) gets 58% of payments right, gpt-oss-120b 65%. With the name only it guesses; as the last level, with MCC and city, it works.</p>
 
 <h2>Simulation: a bank with 1,000 customers</h2>
 <p>Fake customers, shops and transactions (about 44,000 transactions a month). It shows the mechanism, not the real accuracy, because fake data are cleaner than real data.</p>
@@ -250,7 +250,7 @@
 
 <section class="break">
 <h1>6. The language model is optional</h1>
-<p>Without an LLM the system works: in test 2 it reaches 98.1% with MCC and 83% with the name only. The LLM recovers the last stretch, the names no rule understands. The code supports three routes, interchangeable by changing one line of configuration:</p>
+<p>Without an LLM the system works: in test 2 it reaches 98.1% with MCC and 83% with the name only. The LLM recovers the last stretch, the names no rule understands, but only when it also has the MCC and city: with the name only it guesses (test 2), so without them it stays off. The code supports three routes, interchangeable by changing one line of configuration:</p>
 <table>
   <tr><th style="width:36%">Option</th><th style="width:28%">Where the data goes</th><th>Suitable for the bank?</th></tr>
   <tr><td>No LLM</td><td>no data leaves</td><td>yes: slightly more "to review", asked to the customer</td></tr>
