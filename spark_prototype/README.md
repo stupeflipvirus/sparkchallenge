@@ -122,33 +122,43 @@ corrections, the keywords, OpenStreetMap or the LLM, but only if they share a di
 "Bar" or "Tabacchi" alone are not enough. So the LLM (or a keyword, or you) understands the full
 name, and the similar name extends it to the shortened versions of the same shop.
 
-What each level adds, on a real 14-month statement (425 card payments labelled by hand),
-without an LLM:
+What each level adds, on a real 13-month statement (November 2025 – November 2026, 584 card
+payments at 164 shops, **all labelled by hand**), without calling an LLM:
 
-| Active levels | Categorized automatically | Of these, right | Right out of all | Corrections in 14 months |
-|---|---|---|---|---|
-| Chain dictionary and rules | 49% | 100% | 49% | 24 |
-| + keywords | 67% | 100% | 67% | 10 |
-| + similar name | 85% | 100% | 85% | 8 |
-| + OpenStreetMap | 86% | 100% | 86% | 7 |
-
-With an MCC code it would reach about 98% right out of all and 3 corrections (99% with MCC and
-LLM), but this is **not a measurement**: the statement has no MCC, so we gave the remaining shops
-the code we thought they would most likely have, knowing what they were. See the MCC section.
-
-**The labels were revised after the first run.** Three shops changed label, and all three
-changed to the category the system had chosen: a betting shop (Leisure → Tobacco and gambling),
-a tobacconist abroad (Other → Tobacco and gambling) and a payment wallet (Shopping → Other). The table above uses the
-revised labels. With the labels as first filled in, the same code gives:
-
-| Labels | Right out of all | Errors | Corrections in 14 months |
+| Active levels | Categorized automatically | Of these, right | Right out of all |
 |---|---|---|---|
-| Revised (table above) | 86-87% | none | 5-8 |
-| As first filled in | 81-82% | 3 shops, 21 payments (betting shop, tobacconist abroad, wallet) | 8-9 |
+| Chain dictionary and rules | 42.1% | 99.6% | 42.0% |
+| + keywords | 67.1% | 99.7% | 67.0% |
+| + similar name (and 16 payments from cached LLM answers) | 82.9% | 99.8% | 82.7% |
+| + OpenStreetMap | 84.8% | 99.8% | 84.6% |
 
-(Ranges: without and with OpenStreetMap. The second row was measured on 29/11/2026 with
-`--llm none`, which still uses the 5 cached LLM answers.) The honest reading is "about 82-87%
-right, depending on how gambling and wallets are counted".
+One payment out of 495 is wrong: a drugstore chain (Health and personal care instead of Groceries).
+Correcting each shop the first time it appears takes 29-35 corrections in 13 months (with and
+without OpenStreetMap), about 2-3 a month. Measured on 01/12/2026 with `--llm none`, which still
+uses the LLM answers already in the cache (16 payments).
+
+For 20 shops the labeller accepted two categories (for example "Restaurants and bars - Leisure
+and going out"), and a payment counts as right if it matches either. Counting only one accepted
+category per shop, about **96%** of the automatic payments are right.
+
+The shops were labelled in two rounds, and the frequent ones are easier:
+
+| Shops | Payments | Categorized automatically | Of these, right |
+|---|---|---|---|
+| 41 most frequent (labelled first, 2+ payments each) | 425 | 86.4-87.3% | 100% |
+| the other 123 (97 visited once) | 159 | 73.6-78.0% | 99.1-99.2% |
+| **all** | **584** | **82.9-84.8%** | **99.8%** |
+
+(Ranges: without and with OpenStreetMap.) In the first round, three of the 41 shops were
+relabelled after the first run, all to the category the system had chosen (a betting shop, a
+tobacconist abroad, a payment wallet): with the labels as first filled in, those 425 payments
+were 81-82% right with 3 shops wrong.
+
+With an MCC code the 41 frequent shops would reach about 98% right out of all and 3 corrections
+(99% with MCC and LLM), but this is **not a measurement**: the statement has no MCC, so we gave
+the remaining shops the code we thought they would most likely have, knowing what they were.
+See the MCC section.
+
 What is missing to 100% is mostly "to review": shops whose names say nothing.
 
 Other limits to state clearly: the keywords and the chain dictionary were written after seeing
@@ -163,7 +173,7 @@ the Revolut format. It has no labels, so accuracy is not measured, only
 coverage:
 
 - several hundred card payments at about 170 shops: about **48% categorized automatically**, 52% to review
-  (against 86% on the first statement). The chain dictionary and the keywords are built for
+  (against 83-85% on the first statement). The chain dictionary and the keywords are built for
   Italy: UK names (local cafés, grocers, dessert shops) are not in them.
 - `AMZNMktplace` (60 payments, Amazon) is missed because the dictionary expects `AMZN` as a
   separate word, and `Audible UK` / `HPI Instant Ink` (subscriptions) are not in the dictionary.
@@ -234,8 +244,8 @@ The Revolut export has no MCC, but other exports do. If the CSV has a column cal
 
 Without the column nothing changes: the level is skipped.
 
-Test with plausible MCCs given to the remaining shops to review: right out of all goes from 85%
-to 98%, corrections from 8 to 3; with MCC and LLM (gpt-oss-120b on Groq) to **99%**, with every
+Test with plausible MCCs given to the remaining shops to review (on the 425 payments at the 41
+frequent shops): right out of all goes from 85% to 98%, corrections from 8 to 3; with MCC and LLM (gpt-oss-120b on Groq) to **99%**, with every
 payment categorized. The only remaining error comes from a code made up for the test: a sports
 association given 5813 (bar) instead of the more likely 7997 (sports clubs).
 
@@ -345,7 +355,7 @@ How it works:
 - answers stay in `output/real/llm_answers_cache.json`: a shop is never asked twice. Your
   answers in `input/llm_answers.json` and your corrections always take precedence.
 
-Measured on the 41 labelled shops:
+Measured on the 41 frequent shops labelled in the first round:
 
 | | Shops right | Wrong | Don't know | Payments right |
 |---|---|---|---|---|

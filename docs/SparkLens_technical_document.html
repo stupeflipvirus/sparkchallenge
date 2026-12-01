@@ -92,7 +92,7 @@
   <li><b>How.</b> A cascade of levels, from the cheapest to the most expensive: each payment stops at the first level that can answer. The free levels (rules, dictionaries, MCC code, a small machine learning model) solve almost everything.</li>
   <li><b>Optional LLM.</b> A language model only handles the shops no level understood, once per shop and not per transaction. It can run on an internal Sparkasse server with open models (Mistral Small 4 or Qwen3.8 every night, DeepSeek V4.1 Flash for the hard cases): no data has to leave the bank.</li>
   <li><b>Costs.</b> The language model cost is negligible: even in the worst case, one million shops cost less than $200 with an open model in the cloud. The real cost is the integration and control work, estimated at about 10-12 person-months.</li>
-  <li><b>Results.</b> On a team member's real bank statement (shop name only) the system categorizes 85% of payments on its own, with no errors. With the data a bank already has (MCC code and city) the estimate rises to 98-99%. <b>Note:</b> the MCCs in the test were made up by us; in a bank they must be measured again.</li>
+  <li><b>Results.</b> On a team member's real bank statement (584 card payments, all labelled by hand, shop name only) the system categorizes 83-85% of payments on its own, and 99.8% of those are right (one error). With the data a bank already has (MCC code and city) the estimate rises to 98-99%. <b>Note:</b> the MCCs in the test were made up by us; in a bank they must be measured again.</li>
   <li><b>The prototype.</b> A local web application: you upload the statement, choose whether to use maps and an LLM, and see categories, charts and shops to fix. Corrections are made from a menu and apply from the next run (section 2). The three charts come from the categories (section 3).</li>
   <li><b>It learns.</b> Each correction applies at once to the customer who makes it; when several customers correct the same shop in the same way, the correction applies to everyone; every month the model is retrained on the corrections.</li>
 </ul>
@@ -183,17 +183,17 @@
 <section class="break">
 <h1>4. What we measured</h1>
 <h2>Test 1: real bank statement, shop name only</h2>
-<p>Revolut statement of a team member, 14 months, 425 card payments labelled by hand. The Revolut export has neither MCC nor city: it is the hardest case.</p>
+<p>Revolut statement of a team member, 13 months (November 2025 to November 2026), 584 card payments at 164 shops, all labelled by hand. The Revolut export has neither MCC nor city: it is the hardest case.</p>
 <table>
-  <tr><th style="width:28%">Active levels</th><th>Categorized automatically</th><th>Of these, right</th><th>Right out of all</th><th>Corrections in 14 months</th></tr>
-  <tr><td>Chain dictionary and rules</td><td>49%</td><td>100%</td><td>49%</td><td>24</td></tr>
-  <tr><td>+ keywords</td><td>67%</td><td>100%</td><td>67%</td><td>10</td></tr>
-  <tr><td>+ similar name</td><td>85%</td><td>100%</td><td>85%</td><td>8</td></tr>
-  <tr><td>+ OpenStreetMap</td><td>86%</td><td>100%</td><td>86%</td><td>7</td></tr>
+  <tr><th style="width:34%">Active levels</th><th>Categorized automatically</th><th>Of these, right</th><th>Right out of all</th></tr>
+  <tr><td>Chain dictionary and rules</td><td>42.1%</td><td>99.6%</td><td>42.0%</td></tr>
+  <tr><td>+ keywords</td><td>67.1%</td><td>99.7%</td><td>67.0%</td></tr>
+  <tr><td>+ similar name*</td><td>82.9%</td><td>99.8%</td><td>82.7%</td></tr>
+  <tr><td>+ OpenStreetMap</td><td>84.8%</td><td>99.8%</td><td>84.6%</td></tr>
 </table>
-<p class="small">No automatic payment turned out wrong, with labels revised after the first run (3 shops relabelled to the system's choice; with the first labels: 81-82%, 3 shops wrong). The missing 14% is "to review": shops with only the owner's name or a code. An honest limit: the keywords were written while looking at this statement, so the 100% is optimistic; it must be confirmed on other people's statements.</p>
+<p class="small">* Includes 16 payments solved by cached LLM answers. One error (a drugstore chain); about 96% right if the 20 shops with two accepted categories count only one. 41 frequent shops: 86-87% automatic; the other 123: 74-78%. 29-35 corrections in 13 months. Keywords were written looking at this statement.</p>
 
-<h2>Test 2: the same shops, with the fields a bank receives</h2>
+<h2>Test 2: the most frequent shops, with the fields a bank receives</h2>
 <p>We rebuilt 423 payments at 40 labelled shops in the format of a bank card feed: shop name (22 characters), city, country, MCC, amount, terminal. <b>We assigned the MCC and city ourselves</b>, choosing the plausible code for each business. Then we removed the columns one at a time.</p>
 <table>
   <tr><th style="width:22%">Available columns</th><th style="width:12%">Without LLM</th><th style="width:12%">With LLM</th><th>What the LLM does</th></tr>
@@ -320,7 +320,7 @@
   <tr><td>Retraining the ML model</td><td>the model is retrained every month on everything resolved: history, LLM answers and customer corrections</td><td>only in the simulation: it needs the shops of many customers</td></tr>
   <tr><td>Amount ranges of the MCC check</td><td>the normal amount range of each category moves from the fixed table towards the customer's own spending, as payments placed by corrections, chains and keywords build up</td><td>dashboard on the real statement, when the CSV has MCC codes</td></tr>
 </table>
-<p>Estimated effect on the real statement: replaying the 14 months with the hand-written labels in place of corrections (each error corrected the first time it appears), 8 corrections would have been enough with the shop name only, and 3 with the MCC. This is a simulation based on the labels, not real use over time.</p>
+<p>Estimated effect on the real statement: replaying the 13 months with the hand-written labels in place of corrections (each error corrected the first time it appears), 29-35 corrections would have been enough with the shop name only, about 2-3 a month; with the MCC, 3 corrections on the 40 shops of test 2. This is a simulation based on the labels, not real use over time.</p>
 
 <h2>Proposals for the bank</h2>
 <ul>
