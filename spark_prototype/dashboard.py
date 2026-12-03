@@ -144,7 +144,7 @@ def save_upload(slot, filename, data):
     if slot == "csv":
         if not filename.lower().endswith(".csv"):
             raise ValueError("A .csv file is needed (the Revolut export).")
-        # Only one CSV may live in input/: older ones go to input/archivio/, never deleted.
+        # Only one CSV may live in input/: older ones go to input/archive/, never deleted.
         old = list(IN.glob("*.csv"))
         if old:
             arch = paths.ARCHIVE

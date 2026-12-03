@@ -2,7 +2,7 @@
 
     python run.py                    # 1,000 synthetic users, offline mock LLM
     python run.py --users 3000       # bigger simulation
-    python run.py --llm claude       # real model (needs ANTHROPIC_API_KEY, untested here)
+    python run.py --llm open         # real model instead of the mock (sends many requests)
 """
 import argparse
 import csv

@@ -1,13 +1,13 @@
 """Run the SparkLens cascade on a real Revolut CSV export.
 
     python run_real.py                  # reads the CSV in input/ (and input/labels_filled.xlsx if present)
-    python run_real.py altro.csv        # explicit CSV path
-    python run_real.py --labels file.xlsx   # explicit labels file
-    python run_real.py --llm gemini     # real LLM for unknown shops (or claude, or auto)
+    python run_real.py other.csv        # a CSV somewhere else
+    python run_real.py --labels file.xlsx   # a labels file somewhere else
+    python run_real.py --llm open       # ask an LLM about unknown shops (also gemini, claude, auto)
 
-Everything runs locally. With the default (no --llm claude) nothing leaves the computer.
-Without MCC codes or a bank-wide history the ML level is skipped: it only makes sense
-when trained on thousands of customers.
+Without --llm and --osm the whole run stays on this computer.
+There is no ML level here: a classifier needs MCC codes and thousands of customers to learn
+from, and a single statement has neither.
 """
 import argparse
 import json
@@ -60,7 +60,7 @@ class RealCascade:
         self.use_twins = True
         self.use_mcc = True
         self.user_keys = set()
-        self.send_profile = False           # --profilo: typical amount and hour go to the LLM
+        self.send_profile = False           # --profile: typical amount and hour go to the LLM
         self.profiles = {}
         self.mcc_of = {}                    # shop name -> its most frequent MCC, when the CSV has one
         self.place_of = {}                  # shop name -> "Bolzano, IT", when the data says where
@@ -207,7 +207,7 @@ class RealCascade:
 
     def learn_profiles(self, txs):
         """How payments at each shop look: count, typical amount, usual hours. Sent to the
-        LLM only with --profilo, as a hint for names that say nothing."""
+        LLM only with --profile, as a hint for names that say nothing."""
         amounts, hours = defaultdict(list), defaultdict(list)
         for t in txs:
             if t.kind == "card" and t.amount < 0:
@@ -550,7 +550,7 @@ def export_transactions(txs, labels, path):
 
 
 def load_corrections(cascade):
-    """Your corrections from the dashboard become level 1 of the cascade (correzione utente)."""
+    """Your corrections from the dashboard become level 1 of the cascade ("your correction")."""
     if not CORRECTIONS.exists():
         return 0
     try:

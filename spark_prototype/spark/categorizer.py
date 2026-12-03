@@ -1,13 +1,13 @@
 """The categorization cascade.
 
 Levels, cheapest first. A transaction stops at the first level that answers:
-  1. correzione utente   - this user already fixed this merchant
-  2. dizionario catene   - curated brand list (Despar, Netflix, Glovo...)
-  3. cache esercenti     - merchants already resolved once (history, LLM, crowd corrections)
-  4. regole bonifici/SDD - transfers and direct debits (causale, creditor)
+  1. your correction     - this user already fixed this merchant
+  2. chain dictionary    - curated brand list (Despar, Netflix, Glovo...)
+  3. shop memory         - merchants already resolved once (history, LLM, shared corrections)
+  4. transfer/SDD rules  - transfers and direct debits (payment reference, creditor)
   5. MCC                 - the card network's merchant code, when it is unambiguous
-  6. modello ML          - small classifier on the merchant name + MCC
-  7. LLM (batch notturno)- only merchants nobody could resolve, once each, in batches
+  6. ML model            - small classifier on the merchant name + MCC
+  7. LLM, at night       - only merchants nobody could resolve, once each, in batches
 """
 import re
 from collections import Counter, defaultdict

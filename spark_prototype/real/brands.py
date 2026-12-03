@@ -6,8 +6,8 @@ subcategory ("Gym and sport").
 - BRANDS: only well-known national or European chains and platforms, the kind a bank
   would already have. No local shops here.
 - KEYWORDS: words that decide the category on their own, whoever the shop is
-  ("TABACCHERIA ROSSI" is a tobacconist, "PIZZERIA DA MARIO" a restaurant). Italian,
-  German and Spanish, since the statements come from Alto Adige and Erasmus trips.
+  ("TABACCHERIA ROSSI" is a tobacconist, "PIZZERIA DA MARIO" a restaurant), in Italian,
+  German and Spanish.
 
 Names are matched the way spark.normalize.merchant_name prints them: upper case, no
 accents or punctuation ("Café Roma" -> "CAF ROMA", "Pull&Bear" -> "PULL BEAR").

@@ -1,12 +1,14 @@
+# your statement, labels and corrections
 input/*
 !input/README.txt
+# results of run_real.py on your statement
 output/real/
 output/reale/
 __pycache__/
 .DS_Store
 
-# chiave API e impostazioni locali
+# local API keys and settings
 .env
 
-# note di pianificazione locali
+# local planning notes
 docs/superpowers/

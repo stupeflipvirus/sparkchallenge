@@ -25,5 +25,5 @@ PUT YOUR FILES HERE
 Then, from the spark_prototype folder:
    python run_real.py
 
-WARNING: this folder and output/real/ contain personal data.
-Do not share them and do not attach them to documents.
+Whatever you put here, and everything in output/real/, is your own financial data.
+Both folders are in .gitignore, so git will not pick them up. Don't attach them anywhere either.

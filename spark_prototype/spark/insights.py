@@ -56,7 +56,7 @@ def detect_recurring(txs, min_occurrences=3, interval=(25, 35), max_ratio=1.25,
                      max_ratio_income=1.6):
     """Same counterpart, about once a month, similar amount, at least 3 times.
     Salaries may vary more, and an occasional extra payment in the same month
-    (bonus, tredicesima) is ignored instead of breaking the pattern."""
+    (a bonus, the 13th-month salary) is ignored instead of breaking the pattern."""
     groups = defaultdict(list)
     for tx in txs:
         if tx.kind in ("card", "transfer_out", "transfer_in", "sdd"):

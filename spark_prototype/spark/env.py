@@ -1,8 +1,8 @@
 """Read settings (API keys, model, provider) from spark_prototype/.env.
 
-The file is excluded from git: keys stay on this computer. Format, one per line:
+Keys live in this file and nowhere else (it is in .gitignore). One setting per line:
 
-    LLM_PROVIDER=gemini                  # gemini, claude or aperto
+    LLM_PROVIDER=gemini                  # gemini, claude or aperto (= open model)
     OPEN_LLM_URL=https://api.groq.com/openai/v1   # aperto: any OpenAI-compatible server
     OPEN_LLM_MODEL=openai/gpt-oss-120b
     OPEN_LLM_API_KEY=gsk_...             # not needed for a server inside the bank

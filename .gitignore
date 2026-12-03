@@ -2,14 +2,14 @@
 .DS_Store
 __pycache__/
 
-# file personali di prova (etichette con i negozi veri)
+# personal test files (labels with real shop names)
 prove/
 ~$*
 
-# chiavi API e impostazioni locali: mai su git, in nessuna cartella
+# API keys and local settings, in any folder
 .env
 .env.*
 !.env.example
 
-# mockup interfaccia: solo in locale
+# interface mockup: kept local
 mockup-app/
