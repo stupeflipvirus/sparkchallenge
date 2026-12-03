@@ -13,3 +13,6 @@ prove/
 
 # interface mockup: kept local
 mockup-app/
+
+# working documents: kept local
+/docs/

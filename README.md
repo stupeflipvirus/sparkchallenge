@@ -12,7 +12,6 @@ This repository holds the algorithm prototype and the documents submitted to the
 |---|---|
 | [`spark_prototype/`](spark_prototype/) | The Python prototype, with a dashboard that runs on your computer. Its [README](spark_prototype/README.md) explains how it works and what we measured. |
 | [`final_documents/`](final_documents/) | The final PDFs: project document, technical document, interface mockup. |
-| [`docs/`](docs/) | Working versions in HTML and PDF: [The problem](docs/SparkLens_project_document_problem.pdf) and the [technical document](docs/SparkLens_technical_document.pdf). |
 
 Short on time? Read the technical document in `final_documents/`, then try the dashboard.
 
