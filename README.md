@@ -26,12 +26,6 @@ three things:
 2. it is feasible for a bank, given its costs, timing and regulatory constraints;
 3. it is worked out down to the operational plan, not left as an idea.
 
-The submission was a PDF of at most 15 pages in English, covering the problem, the proposal,
-the implementation and the expected results. Attachments such as mockups and prototypes were
-allowed. The jury scored relevance to young people (25 points), feasibility in a bank (25),
-originality (20), completeness (20) and presentation (10). Finalists then pitched their project
-on 21 December 2026.
-
 ## Why SparkLens
 
 Young people check their balance but often can't say where their money goes. The surveys we
