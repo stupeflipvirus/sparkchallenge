@@ -113,18 +113,24 @@ class _RealLLM:
         The optional profile is a short text on how people pay there ("20 payments, usually
         12.90 EUR, 13-15h"): a hint for names that say nothing. place is "Bolzano, IT"."""
         out = [self.unknown] * len(items)
+        self.failed = False
         if not items:
             return out
         lines = "\n".join(f"{i}\t{it[0]}" + (f"\tMCC {it[1]}" if it[1] else "")
                            + (f"\tin {it[3]}" if len(it) > 3 and it[3] else "")
                            + (f"\t{it[2]}" if len(it) > 2 and it[2] else "")
                            for i, it in enumerate(items))
-        text = self._call(self._system(), lines)
-        if not text:
-            return out
-        try:
-            answers = json.loads(text).get("answers", [])
-        except (ValueError, AttributeError):
+        answers = None
+        for _ in range(2):                  # one retry: a cut-off or broken reply is not "don't know"
+            text = self._call(self._system(), lines)
+            try:
+                answers = json.loads(text).get("answers") if text else None
+            except (ValueError, AttributeError):
+                answers = None
+            if isinstance(answers, list):
+                break
+        if not isinstance(answers, list):
+            self.failed = True              # caller must not cache this batch
             return out
         for a in answers:
             i, cat = a.get("index"), a.get("category")
@@ -295,6 +301,13 @@ class OpenModelLLM(_RealLLM):
             print(f"  free plan limit: waiting {wait:.0f} s and retrying...", flush=True)
             time.sleep(wait + 1)
             data, err = self._post(body)
+        for _ in range(2):                  # gpt-oss sometimes breaks the schema: Groq answers 400
+            if not (err and err[0] == 400 and "json_validate_failed" in err[1]):
+                break
+            print("  reply did not match the JSON schema: retrying...", flush=True)
+            data, err = self._post(body)
+        if err and err[0] == 400 and "json_validate_failed" in err[1]:
+            return None                     # still broken: batch left unknown, not cached
         if err and err[0] == 400 and self.json_mode == "json_schema" and "response_format" in err[1]:
             self.json_mode = "json_object"  # model without schema support: plain JSON mode
             return self._call(system, lines)

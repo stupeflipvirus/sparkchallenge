@@ -289,7 +289,12 @@ class RealCascade:
             items = [(n, self.mcc_context(n),            # generic codes and doubts too
                       self.profiles.get(n, "") if self.send_profile else "",
                       self.place_of.get(n, "")) for n in batch]
-            for name, cat in zip(batch, self.llm.classify_batch(items)):
+            cats = self.llm.classify_batch(items)
+            if getattr(self.llm, "failed", False):
+                print(f"  request {i // 50 + 1} failed (cut off or invalid reply): "
+                      f"{len(batch)} shops left out, asked again next run.", flush=True)
+                continue
+            for name, cat in zip(batch, cats):
                 new[self.akey(name)] = cat or "?"   # "?" = the model can't tell: don't re-ask
             self.answers.update(new)
         return new

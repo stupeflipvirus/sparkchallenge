@@ -10,7 +10,8 @@ subcategory ("Gym and sport").
   German and Spanish.
 
 Names are matched the way spark.normalize.merchant_name prints them: upper case, no
-accents or punctuation ("Café Roma" -> "CAF ROMA", "Pull&Bear" -> "PULL BEAR").
+accents or punctuation ("Café Roma" -> "CAFE ROMA", "Bäckerei" -> "BAECKEREI",
+"Pull&Bear" -> "PULL BEAR").
 """
 import re
 
@@ -180,7 +181,7 @@ _KEYWORDS = [
     ("Restaurants and bars", "Food delivery", r"DELIVERY|LIEFER\w*"),
     ("Restaurants and bars", "Fast food and street food",
      r"FAST FOOD|STREET FOOD|KEBAB\w*|\w*BURGER\w*|\w*GYROS|TACOS?|CHICKEN|POKE|PIADIN\w*|"
-     r"TOAST|FRIGGITORIA|DONER|D NER|HOT DOG|FOOD TRUCK"),
+     r"TOAST|FRIGGITORIA|DONER|DOENER|D NER|HOT DOG|FOOD TRUCK"),
     ("Restaurants and bars", "Restaurants and pizzerias",
      r"RISTORANT\w*|RIST|RESTAURANT\w*|TRATTORIA|OSTERIA|PIZZ\w*|SUSHI\w*|BISTR\w*|GASTHAUS|"
      r"GASTHOF|TAVERNA|LOCANDA|BRASSERIE|RAMEN|WOK|STUBE|WIRTSHAUS|HUETTE|H TTE|TAPAS|TABERNA|"

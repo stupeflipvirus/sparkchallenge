@@ -1,5 +1,6 @@
 """Turn raw POS descriptions into clean merchant names."""
 import re
+import unicodedata
 
 CITIES = ["BOLZANO", "BOZEN", "MERANO", "MERAN", "BRESSANONE", "BRIXEN",
           "TRENTO", "LAIVES", "LEIFERS", "MILANO", "BZ", "TN", "MI"]
@@ -16,11 +17,20 @@ _PUNCT = re.compile(r"[^A-Z ]")
 _DROP = re.compile(r"\b(" + "|".join(CITIES + LEGAL_FORMS) + r")\b")
 _INITIALS = re.compile(r"\b[A-Z]\b")
 _SPACES = re.compile(r"\s+")
+_GERMAN = str.maketrans({"Ä": "AE", "Ö": "OE", "Ü": "UE", "ß": "SS", "ẞ": "SS"})
+
+
+def _fold(text: str) -> str:
+    """Uppercase without accents: 'Bäckerei Müller' -> 'BAECKEREI MUELLER', 'Caffè' -> 'CAFFE'.
+    Without this the accented letter became a space and the word broke ('B CKEREI')."""
+    s = text.upper().translate(_GERMAN)
+    s = unicodedata.normalize("NFKD", s)
+    return "".join(c for c in s if not unicodedata.combining(c))
 
 
 def merchant_name(description: str) -> str:
     """'POS PAN.ROSSI M. 0291 BZ' -> 'PAN ROSSI'."""
-    s = description.upper()
+    s = _fold(description)
     s = _PREFIX.sub("", s)
     s = _DIGITS.sub(" ", s)
     s = _PUNCT.sub(" ", s)
@@ -32,7 +42,7 @@ def merchant_name(description: str) -> str:
 
 def city_in(description: str) -> str:
     """'Palestra Sole Bolzano' -> 'Bolzano', 'Bar Roma Bz' -> 'Bolzano', else ''."""
-    for w in _PUNCT.sub(" ", description.upper()).split():
+    for w in _PUNCT.sub(" ", _fold(description)).split():
         if w in CITY_NAME:
             return CITY_NAME[w]
     return ""
